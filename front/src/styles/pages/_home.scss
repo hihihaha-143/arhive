@@ -1,0 +1,24 @@
+@use '../abstracts' as *;
+
+.container {
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 var(--space-5);
+}
+
+.lead {
+  color: var(--muted);
+  margin-top: var(--space-2);
+  max-width: 46ch;
+}
+
+.cards {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+
+  @include from-md {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
