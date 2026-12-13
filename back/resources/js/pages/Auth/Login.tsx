@@ -131,6 +131,17 @@ export default function Login({ departments, employees, defaults }: Props) {
                             <FilePlus2 size={16} />
                             Оставить заявку
                         </button>
+
+                        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                            Нужен бланк для начальства?{' '}
+                            <a href="/blank?format=docx" className="underline hover:text-blue-600 dark:hover:text-blue-400">
+                                Word
+                            </a>{' '}
+                            ·{' '}
+                            <a href="/blank?format=pdf" className="underline hover:text-blue-600 dark:hover:text-blue-400">
+                                PDF
+                            </a>
+                        </p>
                     </div>
                 </div>
             </div>

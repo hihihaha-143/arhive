@@ -24,6 +24,12 @@ Route::post('/requests', [PublicRequestController::class, 'store'])
 Route::get('/r/{token}', [PublicRequestController::class, 'status'])
     ->name('requests.status');
 
+Route::get('/r/{token}/blank', [PublicRequestController::class, 'blank'])
+    ->name('requests.blank');
+
+Route::get('/blank', [PublicRequestController::class, 'blankTemplate'])
+    ->name('blank.template');
+
 /*
 | Админка: только администратор архива.
 */

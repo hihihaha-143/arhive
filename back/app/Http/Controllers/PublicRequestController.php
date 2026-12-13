@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\RequestBlankExporter;
 use App\Http\Requests\StoreArchiveRequestRequest;
 use App\Models\ArchiveRequest;
 use App\Models\Department;
 use App\Models\Employee;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -98,5 +100,30 @@ class PublicRequestController extends Controller
                 'token' => $record->public_token,
             ],
         ]);
+    }
+
+    /**
+     * Заполненный бланк заявки: Word или PDF (?format=pdf).
+     */
+    public function blank(string $token, Request $request, RequestBlankExporter $exporter)
+    {
+        $record = ArchiveRequest::query()
+            ->with('department:id,name')
+            ->where('public_token', $token)
+            ->firstOrFail();
+
+        return $request->string('format')->toString() === 'pdf'
+            ? $exporter->pdf($record)
+            : $exporter->docx($record);
+    }
+
+    /**
+     * Пустой бланк для ручного заполнения.
+     */
+    public function blankTemplate(Request $request, RequestBlankExporter $exporter)
+    {
+        return $request->string('format')->toString() === 'pdf'
+            ? $exporter->pdf(null)
+            : $exporter->docx(null);
     }
 }

@@ -130,11 +130,26 @@ export default function RequestStatus({ request }: { request: RequestData }) {
                                 {copied ? 'Скопировано' : 'Скопировать ссылку'}
                             </button>
 
+                            <a
+                                href={`/r/${request.token}/blank?format=docx`}
+                                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-700"
+                            >
+                                <FileText size={16} />
+                                Бланк Word
+                            </a>
+
+                            <a
+                                href={`/r/${request.token}/blank?format=pdf`}
+                                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                            >
+                                <FileText size={16} />
+                                Бланк PDF
+                            </a>
+
                             <Link
                                 href="/"
                                 className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                             >
-                                <FileText size={16} />
                                 На страницу входа
                             </Link>
                         </div>
