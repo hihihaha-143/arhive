@@ -28,6 +28,7 @@ interface BoxData {
 interface Props {
     box: BoxData;
     shelves: { id: number; label: string }[];
+    otherBoxes: { id: number; code: string }[];
 }
 
 const inputCls =
@@ -51,10 +52,12 @@ function Field({ label, error, children }: { label: string; error?: string; chil
     );
 }
 
-export default function BoxShow({ box, shelves }: Props) {
+export default function BoxShow({ box, shelves, otherBoxes }: Props) {
     const [editOpen, setEditOpen] = useState(false);
     const [floorOpen, setFloorOpen] = useState(false);
     const [moveOpen, setMoveOpen] = useState(false);
+    const [reassignOpen, setReassignOpen] = useState(false);
+    const [reassignTo, setReassignTo] = useState('');
 
     const edit = useForm({
         code: box.code,
@@ -95,11 +98,24 @@ export default function BoxShow({ box, shelves }: Props) {
     };
 
     const removeBox = () => {
+        // В коробке есть дела — сначала выбираем, куда их перенести.
+        if (box.cases_count > 0) {
+            setReassignOpen(true);
+            return;
+        }
+
         if (!window.confirm('Вывести коробку из использования? Она останется в истории, но пропадёт из схемы.')) {
             return;
         }
 
         router.delete(`/admin/boxes/${box.id}`);
+    };
+
+    const removeWithReassign = () => {
+        router.delete(`/admin/boxes/${box.id}`, {
+            data: { reassign_to: reassignTo },
+            onSuccess: () => setReassignOpen(false),
+        });
     };
 
     const place = box.shelf
@@ -310,6 +326,46 @@ export default function BoxShow({ box, shelves }: Props) {
                         </button>
                     </div>
                 </form>
+            )}
+            {reassignOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 dark:bg-black/70">
+                    <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900 dark:ring-1 dark:ring-slate-800">
+                        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+                            Куда перенести дела
+                        </h2>
+                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                            В коробке {box.cases_count} дел. Выберите коробку — дела переедут, после этого
+                            коробку можно вывести из использования.
+                        </p>
+
+                        <select
+                            className={`${inputCls} mt-3`}
+                            value={reassignTo}
+                            onChange={(event) => setReassignTo(event.target.value)}
+                        >
+                            <option value="">— выберите коробку —</option>
+                            {otherBoxes.map((other) => (
+                                <option key={other.id} value={other.id}>
+                                    {other.code}
+                                </option>
+                            ))}
+                        </select>
+
+                        <div className="mt-4 flex justify-end gap-2">
+                            <button type="button" onClick={() => setReassignOpen(false)} className={btnGhost}>
+                                Отмена
+                            </button>
+                            <button
+                                type="button"
+                                disabled={!reassignTo}
+                                onClick={removeWithReassign}
+                                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                            >
+                                Перенести и вывести
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
         </AdminLayout>
     );

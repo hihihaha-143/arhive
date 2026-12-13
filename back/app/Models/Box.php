@@ -7,11 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
 
 #[Fillable(['shelf_id', 'code', 'position', 'capacity_pages', 'status', 'floor_note', 'note'])]
 class Box extends Model
 {
-    use SoftDeletes;
+    use LogsActivity, SoftDeletes;
 
     public const STATUSES = [
         'in_use' => 'На полке',
@@ -41,4 +43,14 @@ class Box extends Model
     {
         return self::STATUSES[$this->status] ?? $this->status;
     }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['code', 'shelf_id', 'position', 'capacity_pages', 'status', 'floor_note', 'note'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->useLogName('box');
+    }
+
 }

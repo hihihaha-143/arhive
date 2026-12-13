@@ -245,6 +245,53 @@ class CaseTest extends TestCase
                 ->where('cases.data.0.case_number', 'OLD-1'));
     }
 
+    public function test_trashed_cases_are_listed_separately(): void
+    {
+        $case = $this->makeCase();
+
+        $this->actingAs($this->admin)->delete("/admin/cases/{$case->id}");
+
+        $this->actingAs($this->admin)
+            ->get('/admin/cases')
+            ->assertInertia(fn (Assert $page) => $page->has('cases.data', 0));
+
+        $this->actingAs($this->admin)
+            ->get('/admin/cases?trashed=1')
+            ->assertInertia(fn (Assert $page) => $page->has('cases.data', 1));
+    }
+
+    public function test_case_change_is_written_to_activity_log(): void
+    {
+        $case = $this->makeCase(['employee_fio' => 'Иванов Иван Иванович']);
+
+        $this->actingAs($this->admin)
+            ->put("/admin/cases/{$case->id}", [
+                'case_number' => $case->case_number,
+                'volume_no' => $case->volume_no,
+                'employee_fio' => 'Петрова Мария Сергеевна',
+                'archived_at' => $case->archived_at->toDateString(),
+                'retention_years' => $case->retention_years,
+                'status' => 'active',
+                'box_id' => $this->box->id,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('activity_log', [
+            'subject_type' => \App\Models\ArchiveCase::class,
+            'subject_id' => $case->id,
+            'event' => 'updated',
+            'log_name' => 'case',
+        ]);
+
+        $activity = \Spatie\Activitylog\Models\Activity::where('subject_id', $case->id)
+            ->where('event', 'updated')
+            ->latest()
+            ->firstOrFail();
+
+        $this->assertSame('Петрова Мария Сергеевна', $activity->attribute_changes['attributes']['employee_fio']);
+        $this->assertSame('Иванов Иван Иванович', $activity->attribute_changes['old']['employee_fio']);
+    }
+
     public function test_non_admin_cannot_reach_cases(): void
     {
         $user = User::create([

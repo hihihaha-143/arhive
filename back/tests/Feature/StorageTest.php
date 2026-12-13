@@ -166,6 +166,42 @@ class StorageTest extends TestCase
         $this->assertSoftDeleted('boxes', ['id' => $box->id]);
     }
 
+    public function test_box_with_cases_is_not_removed_without_reassign(): void
+    {
+        $box = $this->makeBox(['code' => 'HAS-01']);
+
+        \App\Models\ArchiveCase::create([
+            'case_number' => '5-5', 'volume_no' => 1, 'employee_fio' => 'Иванов И.И.',
+            'box_id' => $box->id, 'archived_at' => '2020-01-01', 'retention_years' => 5,
+            'pages_count' => 100, 'status' => 'active',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->delete("/admin/boxes/{$box->id}")
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('boxes', ['id' => $box->id, 'deleted_at' => null]);
+    }
+
+    public function test_box_with_cases_is_removed_after_reassign(): void
+    {
+        $source = $this->makeBox(['code' => 'FROM-01']);
+        $target = $this->makeBox(['code' => 'TO-01', 'shelf_id' => Shelf::skip(2)->firstOrFail()->id]);
+
+        \App\Models\ArchiveCase::create([
+            'case_number' => '6-6', 'volume_no' => 1, 'employee_fio' => 'Петров П.П.',
+            'box_id' => $source->id, 'archived_at' => '2020-01-01', 'retention_years' => 5,
+            'pages_count' => 100, 'status' => 'active',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->delete("/admin/boxes/{$source->id}", ['reassign_to' => $target->id])
+            ->assertRedirect(route('admin.storage'));
+
+        $this->assertSoftDeleted('boxes', ['id' => $source->id]);
+        $this->assertSame($target->id, \App\Models\ArchiveCase::where('case_number', '6-6')->value('box_id'));
+    }
+
     public function test_box_card_shows_place_and_capacity(): void
     {
         $box = $this->makeBox();

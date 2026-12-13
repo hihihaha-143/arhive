@@ -36,6 +36,7 @@ class CaseController extends Controller
             'year' => $request->string('year')->toString(),
             'place' => $request->string('place')->toString(),
             'expiring' => $request->string('expiring')->toString(),
+            'trashed' => $request->boolean('trashed') ? '1' : '',
         ];
 
         $sort = array_key_exists($request->string('sort')->toString(), self::SORTABLE)
@@ -44,6 +45,7 @@ class CaseController extends Controller
         $dir = $request->string('dir')->toString() === 'desc' ? 'desc' : 'asc';
 
         $cases = ArchiveCase::query()
+            ->when($filters['trashed'] === '1', fn ($query) => $query->onlyTrashed())
             ->with('box.shelf.rack')
             ->search($filters['q'])
             ->when($filters['rack_id'] !== '', fn ($query) => $query->whereHas(
@@ -103,6 +105,8 @@ class CaseController extends Controller
                     ]),
                 'boxes' => Box::orderBy('code')->get(['id', 'code'])
                     ->map(fn (Box $box): array => ['id' => $box->id, 'code' => $box->code]),
+                'floorBoxes' => Box::where('status', 'on_floor')->orderBy('code')->get(['id', 'code'])
+                    ->map(fn (Box $box): array => ['id' => $box->id, 'code' => $box->code]),
                 'statuses' => ArchiveCase::STATUSES,
                 // Годы считаем в PHP: YEAR() есть в MySQL, но не в SQLite (тесты).
                 'years' => ArchiveCase::query()
@@ -119,6 +123,26 @@ class CaseController extends Controller
     public function show(ArchiveCase $case): Response
     {
         $case->load('box.shelf.rack');
+
+        $activities = \Spatie\Activitylog\Models\Activity::query()
+            ->where('subject_type', ArchiveCase::class)
+            ->where('subject_id', $case->id)
+            ->latest()
+            ->limit(50)
+            ->get()
+            ->map(fn ($activity): array => [
+                'id' => $activity->id,
+                'event' => $activity->event,
+                'causer' => $activity->causer?->name,
+                'created_at' => $activity->created_at?->format('d.m.Y H:i'),
+                'changes' => collect($activity->attribute_changes['attributes'] ?? [])
+                    ->map(fn ($value, $field) => [
+                        'field' => $field,
+                        'old' => $activity->attribute_changes['old'][$field] ?? null,
+                        'new' => $value,
+                    ])
+                    ->values(),
+            ]);
 
         $volumes = ArchiveCase::query()
             ->ofCase($case->case_number)
@@ -141,6 +165,7 @@ class CaseController extends Controller
                 'is_current' => $volume->id === $case->id,
             ]),
             'statuses' => ArchiveCase::STATUSES,
+            'activities' => $activities,
         ]);
     }
 
@@ -233,7 +258,7 @@ class CaseController extends Controller
         }
 
         $count = match ($action) {
-            'move_box' => $query->update([
+            'move_box', 'to_floor' => $query->update([
                 'box_id' => $data['box_id'],
                 'updated_at' => now(),
             ]),

@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\Support\LogOptions;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
 
 /**
  * Один физический том. Дело целиком — все строки с одинаковым case_number.
@@ -20,7 +22,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 ])]
 class ArchiveCase extends Model
 {
-    use SoftDeletes;
+    use LogsActivity, SoftDeletes;
 
     protected $table = 'cases';
 
@@ -122,4 +124,14 @@ class ArchiveCase extends Model
     {
         return $query->whereHas('box', fn (Builder $box) => $box->where('status', 'on_floor'));
     }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['case_number', 'volume_no', 'employee_fio', 'box_id', 'archived_at', 'retention_years', 'is_permanent', 'destroy_after', 'pages_count', 'status', 'notes'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->useLogName('case');
+    }
+
 }

@@ -36,6 +36,7 @@ interface Filters {
     year: string;
     place: string;
     expiring: string;
+    trashed: string;
 }
 
 interface Paginator {
@@ -57,6 +58,7 @@ interface Props {
         racks: { id: number; code: string }[];
         shelves: { id: number; label: string }[];
         boxes: { id: number; code: string }[];
+        floorBoxes: { id: number; code: string }[];
         statuses: Record<string, string>;
         years: number[];
     };
@@ -146,7 +148,7 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
             with_volumes: withVolumes ? 1 : 0,
         };
 
-        if (action === 'move_box') payload.box_id = boxId;
+        if (action === 'move_box' || action === 'to_floor') payload.box_id = boxId;
         if (action === 'status') payload.status = status;
         if (action === 'retention') {
             payload.retention_years = permanent ? null : retention;
@@ -253,6 +255,13 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
                 </div>
 
                 <div className="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={() => router.get('/admin/cases', filters.trashed === '1' ? {} : { trashed: 1 }, { preserveState: true, replace: true })}
+                        className={btnGhost}
+                    >
+                        {filters.trashed === '1' ? 'К активным' : 'Корзина'}
+                    </button>
                     <span className={`${btnGhost} cursor-default`}>
                         <Filter size={14} />
                         {hasFilters ? 'Фильтры активны' : 'Без фильтров'}
@@ -358,16 +367,29 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
 
                     <select className={inputCls} value={action} onChange={(event) => setAction(event.target.value)}>
                         <option value="move_box">Переместить в коробку</option>
+                        <option value="to_floor">На пол (коробка на полу)</option>
                         <option value="clear_place">Снять с места</option>
                         <option value="status">Изменить статус</option>
                         <option value="retention">Изменить срок</option>
                         <option value="delete">Удалить</option>
+                        <option value="restore">Восстановить</option>
                     </select>
 
                     {action === 'move_box' && (
                         <select className={inputCls} value={boxId} onChange={(event) => setBoxId(event.target.value)}>
                             <option value="">— коробка —</option>
                             {options.boxes.map((box) => (
+                                <option key={box.id} value={box.id}>
+                                    {box.code}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+
+                    {action === 'to_floor' && (
+                        <select className={inputCls} value={boxId} onChange={(event) => setBoxId(event.target.value)}>
+                            <option value="">— коробка на полу —</option>
+                            {options.floorBoxes.map((box) => (
                                 <option key={box.id} value={box.id}>
                                     {box.code}
                                 </option>

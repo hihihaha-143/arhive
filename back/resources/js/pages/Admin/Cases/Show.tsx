@@ -57,7 +57,35 @@ function formatDate(value: string | null): string {
     return `${day}.${month}.${year}`;
 }
 
-export default function CaseShow({ case: data, volumes }: { case: CaseData; volumes: Volume[] }) {
+interface ActivityChange {
+    field: string;
+    old: string | number | boolean | null;
+    new: string | number | boolean | null;
+}
+
+interface Activity {
+    id: number;
+    event: string | null;
+    causer: string | null;
+    created_at: string | null;
+    changes: ActivityChange[];
+}
+
+const FIELD_LABELS: Record<string, string> = {
+    case_number: 'номер',
+    volume_no: 'том',
+    employee_fio: 'ФИО',
+    box_id: 'коробка',
+    archived_at: 'дата архивации',
+    retention_years: 'срок',
+    is_permanent: 'постоянно',
+    destroy_after: 'уничтожить после',
+    pages_count: 'страниц',
+    status: 'статус',
+    notes: 'примечания',
+};
+
+export default function CaseShow({ case: data, volumes, activities }: { case: CaseData; volumes: Volume[]; activities: Activity[] }) {
     const remove = () => {
         if (!window.confirm(`Удалить дело ${data.display_number}? Запись можно будет восстановить.`)) return;
         router.delete(`/admin/cases/${data.id}`);
@@ -195,6 +223,44 @@ export default function CaseShow({ case: data, volumes }: { case: CaseData; volu
                         </tbody>
                     </table>
                 </div>
+            </div>
+
+            <div className={`${cardCls} mt-4`}>
+                <h2 className="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    История изменений ({activities.length})
+                </h2>
+
+                {activities.length === 0 ? (
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                        Изменений пока не было. Дальнейшие правки будут записываться сюда.
+                    </p>
+                ) : (
+                    <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+                        {activities.map((activity) => (
+                            <li key={activity.id} className="py-2">
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
+                                    <span>{activity.created_at}</span>
+                                    <span>·</span>
+                                    <span>{activity.causer ?? 'система'}</span>
+                                    <span>·</span>
+                                    <span>{activity.event ?? 'изменение'}</span>
+                                </div>
+
+                                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-slate-700 dark:text-slate-300">
+                                    {activity.changes.map((change) => (
+                                        <span key={change.field}>
+                                            {FIELD_LABELS[change.field] ?? change.field}:{' '}
+                                            <span className="text-slate-400 line-through dark:text-slate-500">
+                                                {String(change.old ?? '—')}
+                                            </span>{' '}
+                                            → <span className="font-medium">{String(change.new ?? '—')}</span>
+                                        </span>
+                                    ))}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
         </AdminLayout>
     );

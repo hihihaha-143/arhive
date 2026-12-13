@@ -41,6 +41,11 @@ class BoxController extends Controller
                     ? (int) round(((int) ($box->cases_sum_pages_count ?? 0)) / $box->capacity_pages * 100)
                     : 0,
             ],
+            'otherBoxes' => Box::query()
+                ->whereKeyNot($box->id)
+                ->orderBy('code')
+                ->get(['id', 'code'])
+                ->map(fn (Box $other): array => ['id' => $other->id, 'code' => $other->code]),
             'shelves' => Shelf::query()
                 ->with('rack:id,code')
                 ->orderBy('rack_id')
@@ -124,14 +129,35 @@ class BoxController extends Controller
         return back()->with('success', 'Коробка поставлена на полку.');
     }
 
-    public function destroy(Box $box): RedirectResponse
+    public function destroy(Request $request, Box $box): RedirectResponse
     {
-        // В п.4 здесь появится проверка: если в коробке есть дела — предложить переназначить.
+        $casesCount = $box->cases()->count();
+
+        // В коробке есть дела: без переназначения не выводим.
+        if ($casesCount > 0) {
+            $reassignTo = $request->integer('reassign_to');
+
+            if (! $reassignTo) {
+                return back()->with(
+                    'error',
+                    "В коробке {$casesCount} дел. Выберите коробку, куда их перенести.",
+                );
+            }
+
+            if ($reassignTo === $box->id || ! Box::whereKey($reassignTo)->exists()) {
+                return back()->with('error', 'Нельзя перенести дела в эту же или несуществующую коробку.');
+            }
+
+            $box->cases()->update(['box_id' => $reassignTo, 'updated_at' => now()]);
+        }
+
         $box->update(['status' => 'removed']);
         $box->delete();
 
         return redirect()
             ->route('admin.storage')
-            ->with('success', 'Коробка выведена из использования.');
+            ->with('success', $casesCount > 0
+                ? "Коробка выведена, {$casesCount} дел перенесено."
+                : 'Коробка выведена из использования.');
     }
 }

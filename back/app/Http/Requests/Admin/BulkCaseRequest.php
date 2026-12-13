@@ -20,9 +20,9 @@ class BulkCaseRequest extends FormRequest
         return [
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'exists:cases,id'],
-            'action' => ['required', Rule::in(['move_box', 'clear_place', 'status', 'retention', 'delete', 'restore'])],
+            'action' => ['required', Rule::in(['move_box', 'to_floor', 'clear_place', 'status', 'retention', 'delete', 'restore'])],
             'with_volumes' => ['boolean'],
-            'box_id' => ['required_if:action,move_box', 'nullable', 'integer', 'exists:boxes,id'],
+            'box_id' => ['required_if:action,move_box', 'required_if:action,to_floor', 'nullable', 'integer', 'exists:boxes,id'],
             'status' => ['required_if:action,status', 'nullable', Rule::in(array_keys(\App\Models\ArchiveCase::STATUSES))],
             'retention_years' => ['nullable', 'integer', 'min:1', 'max:100'],
             'is_permanent' => ['boolean'],
