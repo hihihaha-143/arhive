@@ -30,6 +30,20 @@ return [
 
     'disks' => [
 
+        // Резервные копии: локальный диск сервера.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backups'),
+            'throw' => false,
+        ],
+
+        // Вторая копия: внешний диск или сетевая папка (путь задаётся в .env).
+        'backups_network' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_NETWORK_PATH', storage_path('app/backups-network')),
+            'throw' => false,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

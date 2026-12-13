@@ -9,6 +9,59 @@
 - **Фронтенд:** React 19 + TypeScript + Tailwind CSS 4, Vite
 - **Всё в одном приложении** `back/`: Inertia-страницы лежат в `back/resources/js`.
 
+## Установка
+
+Нужны: PHP 8.3+, Composer, Node 20+, MySQL 8 (или MariaDB 10.11+).
+
+```bash
+cd back
+cp .env.example .env            # заполнить DB_* и ARHIVE_ORG_*
+composer install
+php artisan key:generate
+php artisan migrate --seed      # схема + админ + справочники
+npm install && npm run build    # фронтенд
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+## Планировщик
+
+Одна строка в cron (каждую минуту):
+
+```cron
+* * * * * cd /path/to/back && php artisan schedule:run >> /dev/null 2>&1
+```
+
+По расписанию: пересчёт сроков хранения (02:00), резервная копия БД (02:30),
+очистка старых копий (03:00). Проверить: `php artisan schedule:list`.
+
+## Очередь
+
+Большие выгрузки идут в фоне, поэтому нужен воркер:
+
+```bash
+cd back
+php artisan queue:work
+```
+
+## Резервные копии и восстановление
+
+- Пакет `spatie/laravel-backup`, только база: `php artisan backup:run --only-db`.
+- Два диска: `backups` (локальный) и `backups_network` (внешний/сетевой). Путь второго
+  задаётся переменной `BACKUP_NETWORK_PATH` — на сервере это смонтированная сетевая папка
+  или внешний диск.
+- Ротация: копии хранятся `BACKUP_KEEP_DAYS` дней (по умолчанию 30), чистит `backup:clean`.
+- Проверка восстановления: `ops/backup-verify.sh` — разворачивает последнюю копию
+  в отдельную базу и сверяет количество строк в ключевых таблицах.
+
+## Документация
+
+- [Инструкция администратора](docs/admin-guide.md)
+- [Инструкция заявителя](docs/applicant-guide.md)
+- [Шаблоны и печатные формы](docs/documents.md)
+- [Эксплуатационные условия](docs/operations.md)
+- [Границы первой версии](docs/scope.md)
+- [Доступ из локальной сети](ops/lan-access.md)
+
 ## Запуск
 
 ```bash
