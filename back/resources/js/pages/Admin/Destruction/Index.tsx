@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, FileText } from 'lucide-react';
+import { useState } from 'react';
+import { AlertTriangle, CheckCircle2, FileSpreadsheet, FileText, FileX2 } from 'lucide-react';
 import { AdminLayout } from '../../../Layouts/AdminLayout';
 
 interface Volume {
@@ -39,6 +40,24 @@ const inputCls =
     'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100';
 
 export default function DestructionIndex({ year, years, groups, stats }: Props) {
+    const [selected, setSelected] = useState<string[]>([]);
+
+    const toggle = (caseNumber: string) => {
+        setSelected((current) =>
+            current.includes(caseNumber) ? current.filter((item) => item !== caseNumber) : [...current, caseNumber],
+        );
+    };
+
+    const createAct = () => {
+        if (selected.length === 0) return;
+
+        if (!window.confirm(`Сформировать акт по ${selected.length} делам? Дела будут помечены как уничтоженные.`)) {
+            return;
+        }
+
+        router.post('/admin/destruction/acts', { case_numbers: selected, year });
+    };
+
     return (
         <AdminLayout>
             <Head title="Уничтожение" />
@@ -49,9 +68,24 @@ export default function DestructionIndex({ year, years, groups, stats }: Props) 
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                         Список формируется в конце года: дела, у которых срок истёк в {year} году.
                     </p>
+                    {selected.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={createAct}
+                            className="mt-2 inline-flex items-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+                        >
+                            <FileX2 size={15} />
+                            Сформировать акт ({selected.length})
+                        </button>
+                    )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                    <a className={btnGhost} href="/admin/destruction/acts">
+                        <FileX2 size={15} />
+                        Акты
+                    </a>
+
                     <select
                         className={inputCls}
                         value={year}
@@ -115,6 +149,16 @@ export default function DestructionIndex({ year, years, groups, stats }: Props) 
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-2 text-xs">
+                                    <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                                        <input
+                                            type="checkbox"
+                                            className="h-4 w-4 rounded border-slate-300 text-red-600"
+                                            checked={selected.includes(group.case_number)}
+                                            disabled={!group.can_destroy}
+                                            onChange={() => toggle(group.case_number)}
+                                        />
+                                        в акт
+                                    </label>
                                     {group.days_overdue > 0 && (
                                         <span className="rounded-full bg-red-100 px-2 py-0.5 font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300">
                                             просрочено на {group.days_overdue} дн.
@@ -175,8 +219,8 @@ export default function DestructionIndex({ year, years, groups, stats }: Props) 
             )}
 
             <p className="mt-4 text-xs text-slate-400 dark:text-slate-500">
-                Формирование акта и списание появятся на следующем шаге: выбор комплектов, акт А-ГГГГ-NNNN,
-                Word/PDF и снапшот состава.
+                Акт формируется только на готовые комплекты целиком; после акта дела помечаются уничтоженными,
+                а печатная форма берётся из снапшота.
             </p>
         </AdminLayout>
     );

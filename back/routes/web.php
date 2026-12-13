@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BoxController;
 use App\Http\Controllers\Admin\CaseController;
 use App\Http\Controllers\Admin\CaseExportController;
 use App\Http\Controllers\Admin\CaseImportController;
+use App\Http\Controllers\Admin\DestructionActController;
 use App\Http\Controllers\Admin\DestructionController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\RackController;
@@ -85,5 +86,9 @@ Route::middleware(['auth', 'can:admin'])
         // Уничтожение (п.7).
         Route::get('/destruction', [DestructionController::class, 'index'])->name('destruction');
         Route::get('/destruction/export', [DestructionController::class, 'export'])->name('destruction.export');
+        Route::get('/destruction/acts', [DestructionActController::class, 'index'])->name('acts.index');
+        Route::post('/destruction/acts', [DestructionActController::class, 'store'])->name('acts.store');
+        Route::get('/destruction/acts/{act}', [DestructionActController::class, 'show'])->name('acts.show');
+        Route::get('/destruction/acts/{act}/download', [DestructionActController::class, 'download'])->name('acts.download');
         Route::get('/reports', [PageController::class, 'reports'])->name('reports');
     });
