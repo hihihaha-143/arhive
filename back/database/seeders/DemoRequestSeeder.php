@@ -9,7 +9,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * Демонстрационные заявки: чтобы список и дашборд не выглядели пустыми.
- * Удалить: php artisan migrate:fresh --seed (вернёт только справочники).
+ * Идемпотентен: повторный запуск не создаёт дублей.
+ * Сброс: php artisan migrate:fresh --seed
  */
 class DemoRequestSeeder extends Seeder
 {
@@ -30,7 +31,6 @@ class DemoRequestSeeder extends Seeder
 
     public function run(): void
     {
-        $departments = Department::pluck('id', 'name');
         $employees = Employee::all()->keyBy(fn (Employee $employee): string => $employee->fio);
 
         foreach (self::BASES as $index => [$fio, $caseNumber, $reason, $status, $daysAgo]) {
@@ -38,22 +38,27 @@ class DemoRequestSeeder extends Seeder
             $createdAt = now()->subDays($daysAgo)->setTime(9 + ($index % 8), ($index * 7) % 60);
             $neededUntil = now()->addDays(14 - ($index % 10));
 
-            $request = new ArchiveRequest([
-                'applicant_lastname' => $fio,
-                'department_id' => $employee?->department_id,
-                'case_description' => 'Дело '.$caseNumber.', '.($employee?->fio ?? $fio),
-                'case_number' => $caseNumber,
-                'reason' => $reason,
-                'needed_until' => $neededUntil->toDateString(),
-                'status' => $status,
-                'admin_comment' => $status === 'rejected' ? 'Нет подтверждения полномочий' : null,
-                'ip_address' => '192.168.0.'.(20 + $index),
-                'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-            ]);
+            $request = ArchiveRequest::updateOrCreate(
+                [
+                    'applicant_lastname' => $fio,
+                    'case_number' => $caseNumber,
+                ],
+                [
+                    'department_id' => $employee?->department_id,
+                    'case_description' => 'Дело '.$caseNumber.', '.($employee?->fio ?? $fio),
+                    'reason' => $reason,
+                    'needed_until' => $neededUntil->toDateString(),
+                    'status' => $status,
+                    'admin_comment' => $status === 'rejected' ? 'Нет подтверждения полномочий' : null,
+                    'ip_address' => '192.168.0.'.(20 + $index),
+                    'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+                ],
+            );
 
+            // Дата создания задаётся напрямую: она «размазана» по трём неделям.
             $request->forceFill(['created_at' => $createdAt, 'updated_at' => $createdAt])->save();
         }
 
-        $this->command->info('Демо-заявок создано: '.ArchiveRequest::count());
+        $this->command->info('Демо-заявок в базе: '.ArchiveRequest::count());
     }
 }

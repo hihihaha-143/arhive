@@ -47,12 +47,15 @@ powershell -ExecutionPolicy Bypass -File .\ops\lan-access.ps1
 
 ```bash
 cd back
-php artisan db:seed --class=DemoRequestSeeder   # 12 заявок во всех статусах
+php artisan db:seed --class=DemoSeeder          # всё демо: заявки, коробки
+php artisan db:seed --class=DemoRequestSeeder   # только 12 заявок во всех статусах
+php artisan db:seed --class=DemoBoxSeeder       # только 75 коробок
 php artisan migrate:fresh --seed                # сброс к чистой базе (только справочники)
 ```
 
-`DemoRequestSeeder` **не** входит в `DatabaseSeeder`: на боевой базе он не запустится
-случайно. Демо-заявки помечены только содержанием — отдельных флагов в схеме нет.
+Ни один демо-сидер **не** входит в `DatabaseSeeder`: на боевой базе они сами не запустятся.
+Список наполнения растёт вместе с функциональностью — дела и выдачи появятся со своими
+таблицами (п.4, п.6), акты — в п.7.
 
 ## Проверки
 
