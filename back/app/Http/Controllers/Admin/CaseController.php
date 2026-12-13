@@ -86,6 +86,9 @@ class CaseController extends Controller
                 'status' => $case->status,
                 'status_label' => $case->status_label,
                 'is_permanent' => $case->is_permanent,
+                'days_overdue' => $case->destroy_after && $case->destroy_after->isPast()
+                    ? (int) $case->destroy_after->diffInDays(now())
+                    : 0,
             ]);
 
         return Inertia::render('Admin/Cases/Index', [

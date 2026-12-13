@@ -25,6 +25,7 @@ interface CaseRow {
     status: string;
     status_label: string;
     is_permanent: boolean;
+    days_overdue: number;
 }
 
 interface Filters {
@@ -90,7 +91,7 @@ function expiryBadge(row: CaseRow): React.ReactNode {
     if (iso <= todayIso) {
         return (
             <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300">
-                просрочено
+                {row.days_overdue > 0 ? `просрочено на ${row.days_overdue} дн.` : 'просрочено'}
             </span>
         );
     }
