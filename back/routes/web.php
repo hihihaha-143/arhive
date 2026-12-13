@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ArchiveRequestController;
 use App\Http\Controllers\Admin\BoxController;
 use App\Http\Controllers\Admin\CaseController;
 use App\Http\Controllers\Admin\CaseExportController;
@@ -38,7 +39,14 @@ Route::middleware(['auth', 'can:admin'])
     ->name('admin.')
     ->group(function (): void {
         Route::get('/', [PageController::class, 'dashboard'])->name('dashboard');
-        Route::get('/requests', [PageController::class, 'requests'])->name('requests');
+        // Заявки (п.6): список, карточка, статус, скан, привязка к делу, бланк.
+        Route::get('/requests', [ArchiveRequestController::class, 'index'])->name('requests');
+        Route::get('/requests/{archiveRequest}', [ArchiveRequestController::class, 'show'])->name('requests.show');
+        Route::patch('/requests/{archiveRequest}/status', [ArchiveRequestController::class, 'updateStatus'])->name('requests.status');
+        Route::post('/requests/{archiveRequest}/scan', [ArchiveRequestController::class, 'uploadScan'])->name('requests.scan.upload');
+        Route::get('/requests/{archiveRequest}/scan', [ArchiveRequestController::class, 'downloadScan'])->name('requests.scan.download');
+        Route::post('/requests/{archiveRequest}/case', [ArchiveRequestController::class, 'attachCase'])->name('requests.attach');
+        Route::get('/requests/{archiveRequest}/blank', [ArchiveRequestController::class, 'blank'])->name('requests.blank');
 
         // Хранение: схема, стеллажи, полки, коробки (п.3).
         Route::get('/storage', [StorageController::class, 'index'])->name('storage');
@@ -64,6 +72,7 @@ Route::middleware(['auth', 'can:admin'])
         Route::post('/cases/bulk', [CaseController::class, 'bulk'])->name('cases.bulk');
         Route::post('/cases/export', CaseExportController::class)->name('cases.export');
         Route::post('/cases/{id}/restore', [CaseController::class, 'restore'])->name('cases.restore');
+        Route::get('/cases/search', [ArchiveRequestController::class, 'searchCases'])->name('cases.search');
         Route::get('/cases/import', [CaseImportController::class, 'show'])->name('cases.import');
         Route::post('/cases/import', [CaseImportController::class, 'store'])->name('cases.import.store');
         Route::get('/cases/import/template', [CaseImportController::class, 'template'])->name('cases.import.template');

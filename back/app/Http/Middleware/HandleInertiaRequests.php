@@ -21,6 +21,9 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'requests_new_count' => fn () => $request->user()
+                ? \App\Models\ArchiveRequest::query()->where('status', 'new')->count()
+                : 0,
             'auth' => [
                 'user' => fn () => $request->user()?->only('id', 'name', 'login', 'is_admin'),
             ],

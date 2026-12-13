@@ -18,6 +18,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     const { url } = page;
     const user = page.props.auth?.user;
     const flash = page.props.flash ?? {};
+    const newRequests = (page.props as { requests_new_count?: number }).requests_new_count ?? 0;
 
     const isActive = (href: string, exact?: boolean) =>
         exact ? url === href || url.startsWith(`${href}?`) : url.startsWith(href);
@@ -50,6 +51,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                                 >
                                     <Icon size={15} />
                                     {item.label}
+                                    {item.href === '/admin/requests' && newRequests > 0 && (
+                                        <span className="ml-0.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                                            {newRequests}
+                                        </span>
+                                    )}
                                 </Link>
                             );
                         })}

@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'request_number', 'public_token', 'applicant_lastname', 'department_id',
     'case_description', 'case_number', 'volume_no', 'reason', 'needed_until',
-    'status', 'admin_comment', 'approval_document_path', 'ip_address', 'user_agent',
+    'status', 'admin_comment', 'approval_document_path', 'approval_document_name', 'ip_address', 'user_agent',
 ])]
 class ArchiveRequest extends Model
 {

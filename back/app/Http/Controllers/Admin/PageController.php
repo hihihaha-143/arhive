@@ -36,35 +36,6 @@ class PageController extends Controller
         ]);
     }
 
-    public function requests(Request $request): Response
-    {
-        $status = $request->string('status')->toString();
-
-        $items = ArchiveRequest::query()
-            ->with('department:id,name')
-            ->when($status !== '', fn ($query) => $query->where('status', $status))
-            ->latest('id')
-            ->paginate(20)
-            ->withQueryString()
-            ->through(fn (ArchiveRequest $item): array => [
-                'id' => $item->id,
-                'number' => $item->request_number,
-                'applicant' => $item->applicant_lastname,
-                'department' => $item->department?->name,
-                'case_description' => $item->case_description,
-                'needed_until' => $item->needed_until?->toDateString(),
-                'status' => $item->status,
-                'status_label' => $item->status_label,
-                'created_at' => $item->created_at?->format('d.m.Y H:i'),
-            ]);
-
-        return Inertia::render('Admin/Requests', [
-            'items' => $items,
-            'statuses' => ArchiveRequest::STATUSES,
-            'filters' => ['status' => $status],
-        ]);
-    }
-
     public function destruction(): Response
     {
         return Inertia::render('Admin/Placeholder', [
