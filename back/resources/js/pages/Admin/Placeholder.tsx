@@ -13,13 +13,15 @@ export default function Placeholder({ title, lead, stage }: Props) {
         <AdminLayout>
             <Head title={title} />
 
-            <h1 className="text-xl font-bold text-slate-900">{title}</h1>
+            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">{title}</h1>
 
-            <div className="mt-4 flex items-start gap-3 rounded-xl border border-dashed border-slate-300 bg-white p-6">
-                <Construction className="mt-0.5 shrink-0 text-slate-400" size={22} />
+            <div className="mt-4 flex items-start gap-3 rounded-xl border border-dashed border-slate-300 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
+                <Construction className="mt-0.5 shrink-0 text-slate-400 dark:text-slate-500" size={22} />
                 <div>
-                    <p className="text-sm text-slate-700">{lead}</p>
-                    <p className="mt-1 text-xs uppercase tracking-wide text-slate-400">Появится в {stage}</p>
+                    <p className="text-sm text-slate-700 dark:text-slate-300">{lead}</p>
+                    <p className="mt-1 text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                        Появится в {stage}
+                    </p>
                 </div>
             </div>
         </AdminLayout>

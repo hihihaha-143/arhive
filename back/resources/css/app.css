@@ -2,6 +2,9 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+/* Тёмная тема переключается классом .dark на <html>, а не только системной настройкой. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
     /* Офлайн-контур: только системные шрифты, без внешних CDN. */
     --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',

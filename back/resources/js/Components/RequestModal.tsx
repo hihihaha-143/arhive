@@ -20,10 +20,10 @@ interface FormData {
     website: string;
 }
 
-const label = 'mb-1.5 block text-sm font-medium text-slate-700';
+const label = 'mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300';
 const input =
-    'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200';
-const errorText = 'mt-1 text-xs text-red-600';
+    'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-900';
+const errorText = 'mt-1 text-xs text-red-600 dark:text-red-400';
 
 function isoPlusDays(days: number): string {
     const date = new Date();
@@ -126,7 +126,9 @@ export function RequestModal({ open, onClose, departments, employees, defaultNee
                             </option>
                         ))}
                     </select>
-                    <p className="mt-1 text-xs text-slate-400">Подставляется само, если выбрали себя из списка.</p>
+                    <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                        Подставляется само, если выбрали себя из списка.
+                    </p>
                     {errors.department_id && <p className={errorText}>{errors.department_id}</p>}
                 </div>
 
@@ -166,7 +168,7 @@ export function RequestModal({ open, onClose, departments, employees, defaultNee
                                 key={chip.days}
                                 type="button"
                                 onClick={() => setData('needed_until', isoPlusDays(chip.days))}
-                                className="rounded-full border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 transition hover:border-blue-400 hover:text-blue-600"
+                                className="rounded-full border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 transition hover:border-blue-400 hover:text-blue-600 dark:border-slate-700 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-400"
                             >
                                 {chip.text}
                             </button>
@@ -201,11 +203,11 @@ export function RequestModal({ open, onClose, departments, employees, defaultNee
                     />
                 </div>
 
-                <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
+                <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+                        className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                     >
                         Отмена
                     </button>

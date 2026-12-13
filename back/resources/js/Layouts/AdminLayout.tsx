@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Archive, FileText, LayoutDashboard, LogOut, PackageOpen, ScrollText, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { ThemeToggle } from '../Components/ThemeToggle';
 import type { SharedProps } from '../types';
 
 const nav = [
@@ -22,11 +23,14 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         exact ? url === href || url.startsWith(`${href}?`) : url.startsWith(href);
 
     return (
-        <div className="min-h-screen bg-slate-100">
-            <header className="border-b border-slate-200 bg-white">
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-950">
+            <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
-                    <Link href="/admin" className="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900">
-                        <Archive size={18} className="text-blue-600" />
+                    <Link
+                        href="/admin"
+                        className="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
+                    >
+                        <Archive size={18} className="text-blue-600 dark:text-blue-400" />
                         Архив личных дел
                     </Link>
 
@@ -40,8 +44,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                                     href={item.href}
                                     className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                                         isActive(item.href, item.exact)
-                                            ? 'bg-blue-50 text-blue-700'
-                                            : 'text-slate-600 hover:bg-slate-100'
+                                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
+                                            : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                                     }`}
                                 >
                                     <Icon size={15} />
@@ -51,12 +55,17 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                         })}
                     </nav>
 
-                    <div className="ml-auto flex items-center gap-3">
-                        <span className="hidden text-sm text-slate-500 sm:inline">{user?.name}</span>
+                    <div className="ml-auto flex items-center gap-2">
+                        <span className="hidden text-sm text-slate-500 sm:inline dark:text-slate-400">
+                            {user?.name}
+                        </span>
+
+                        <ThemeToggle />
+
                         <button
                             type="button"
                             onClick={() => router.post('/logout')}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                         >
                             <LogOut size={15} />
                             Выйти
@@ -67,12 +76,12 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
             <main className="mx-auto max-w-6xl px-4 py-6">
                 {flash.success && (
-                    <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                    <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
                         {flash.success}
                     </div>
                 )}
                 {flash.error && (
-                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
                         {flash.error}
                     </div>
                 )}
