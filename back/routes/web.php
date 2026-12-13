@@ -6,6 +6,10 @@ use App\Http\Controllers\Admin\CaseController;
 use App\Http\Controllers\Admin\CaseExportController;
 use App\Http\Controllers\Admin\CaseImportController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DirectoryController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\SettingsPageController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\DestructionActController;
 use App\Http\Controllers\Admin\DestructionController;
 use App\Http\Controllers\Admin\ExportController;
@@ -93,6 +97,22 @@ Route::middleware(['auth', 'can:admin'])
         Route::get('/destruction/acts/{act}', [DestructionActController::class, 'show'])->name('acts.show');
         Route::get('/destruction/acts/{act}/download', [DestructionActController::class, 'download'])->name('acts.download');
         // Отчёты и описи (п.8).
+        // Настройки (K): пользователи, справочники, параметры.
+        Route::get('/settings', SettingsPageController::class)->name('settings');
+        Route::post('/settings/users', [UserController::class, 'store'])->name('settings.users.store');
+        Route::put('/settings/users/{user}', [UserController::class, 'update'])->name('settings.users.update');
+        Route::post('/settings/users/{user}/password', [UserController::class, 'resetPassword'])->name('settings.users.password');
+        Route::post('/settings/departments', [DirectoryController::class, 'departments'])->name('settings.departments.store');
+        Route::put('/settings/departments/{department}', [DirectoryController::class, 'updateDepartment'])->name('settings.departments.update');
+        Route::post('/settings/employees', [DirectoryController::class, 'employees'])->name('settings.employees.store');
+        Route::put('/settings/employees/{employee}', [DirectoryController::class, 'updateEmployee'])->name('settings.employees.update');
+        Route::delete('/settings/employees/{employee}', [DirectoryController::class, 'destroyEmployee'])->name('settings.employees.destroy');
+        Route::post('/settings/periods', [DirectoryController::class, 'periods'])->name('settings.periods.store');
+        Route::delete('/settings/periods/{period}', [DirectoryController::class, 'destroyPeriod'])->name('settings.periods.destroy');
+        Route::put('/settings/params', [SettingController::class, 'update'])->name('settings.params.update');
+        Route::post('/settings/logo', [SettingController::class, 'uploadLogo'])->name('settings.logo.upload');
+        Route::get('/settings/logo', [SettingController::class, 'logo'])->name('settings.logo');
+
         Route::get('/reports', [ReportController::class, 'index'])->name('reports');
         Route::get('/reports/inventory', [ReportController::class, 'inventory'])->name('reports.inventory');
         Route::get('/reports/box', [ReportController::class, 'box'])->name('reports.box');

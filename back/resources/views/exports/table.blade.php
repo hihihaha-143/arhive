@@ -16,6 +16,9 @@
 </head>
 <body>
     <div class="header">
+        @if (!empty($logo))
+            <div style="margin-bottom:6px"><img src="{{ $logo }}" style="max-height:56px"></div>
+        @endif
         <div class="org">{{ $header['org_name'] }}</div>
         <div class="title">{{ $title }}</div>
         <div class="meta">{{ implode(' · ', $meta) }}</div>

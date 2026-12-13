@@ -59,6 +59,7 @@ class DocumentBuilder
     {
         return Pdf::loadView('exports.table', [
             'header' => Setting::documentHeader(),
+            'logo' => Setting::logoDataUri(),
             'title' => $title,
             'meta' => $meta,
             'columns' => $columns,
@@ -111,6 +112,7 @@ class DocumentBuilder
     {
         Pdf::loadView('exports.table', [
             'header' => Setting::documentHeader(),
+            'logo' => Setting::logoDataUri(),
             'title' => $title,
             'meta' => $meta,
             'columns' => $columns,

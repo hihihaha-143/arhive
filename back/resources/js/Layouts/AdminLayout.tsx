@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Archive, FileText, LayoutDashboard, LogOut, PackageOpen, ScrollText, Trash2 } from 'lucide-react';
+import { Archive, FileText, LayoutDashboard, LogOut, PackageOpen, ScrollText, Settings, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ThemeToggle } from '../Components/ThemeToggle';
 import type { SharedProps } from '../types';
@@ -11,6 +11,7 @@ const nav = [
     { href: '/admin/storage', label: 'Хранение', icon: PackageOpen },
     { href: '/admin/destruction', label: 'Уничтожение', icon: Trash2 },
     { href: '/admin/reports', label: 'Отчёты', icon: ScrollText },
+    { href: '/admin/settings', label: 'Настройки', icon: Settings },
 ];
 
 export function AdminLayout({ children }: { children: ReactNode }) {

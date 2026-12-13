@@ -40,4 +40,21 @@ class Setting extends Model
             'date' => now()->format('d.m.Y'),
         ];
     }
+
+    /**
+     * Логотип для шапки PDF в виде data-URI (вне public/, отдаётся контроллером).
+     */
+    public static function logoDataUri(): ?string
+    {
+        $path = static::get('org_logo');
+
+        if (! $path || ! \Illuminate\Support\Facades\Storage::disk('local')->exists($path)) {
+            return null;
+        }
+
+        $disk = \Illuminate\Support\Facades\Storage::disk('local');
+
+        return 'data:'.$disk->mimeType($path).';base64,'.base64_encode($disk->get($path));
+    }
+
 }
