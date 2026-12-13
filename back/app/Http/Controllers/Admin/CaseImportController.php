@@ -56,8 +56,13 @@ class CaseImportController extends Controller
             ));
     }
 
-    public function template(ImportTemplateExporter $exporter)
+    /**
+     * Шаблон импорта: Excel по умолчанию, Word — ?format=docx.
+     */
+    public function template(\Illuminate\Http\Request $request, ImportTemplateExporter $exporter)
     {
-        return $exporter->download();
+        return $request->string('format')->toString() === 'docx'
+            ? $exporter->word()
+            : $exporter->download();
     }
 }

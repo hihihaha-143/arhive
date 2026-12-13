@@ -51,6 +51,31 @@ class ImportTest extends TestCase
         return new UploadedFile($path, 'cases.xlsx', null, null, true);
     }
 
+    /**
+     * Word-файл: таблица или строки через «|».
+     *
+     * @param  array<int, array<int, string>>  $rows
+     */
+    private function docx(array $rows): UploadedFile
+    {
+        $phpWord = new \PhpOffice\PhpWord\PhpWord();
+        $section = $phpWord->addSection();
+
+        $table = $section->addTable(['borderSize' => 4, 'borderColor' => '999999']);
+
+        foreach ($rows as $row) {
+            $table->addRow();
+            foreach ($row as $value) {
+                $table->addCell()->addText((string) $value);
+            }
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'imp-docx').'.docx';
+        \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007')->save($path);
+
+        return new UploadedFile($path, 'cases.docx', null, null, true);
+    }
+
     private function defaults(array $overrides = []): array
     {
         return [
@@ -150,6 +175,71 @@ class ImportTest extends TestCase
         $case = ArchiveCase::where('case_number', '9-9')->firstOrFail();
         $this->assertNull($case->destroy_after);
         $this->assertTrue($case->is_permanent);
+    }
+
+    public function test_import_from_word_table(): void
+    {
+        $file = $this->docx([
+            ['номер', 'ФИО', 'адрес', 'том'],
+            ['55-1', 'Иванов Иван Иванович', 'ул. Ленина, 1', '1'],
+            ['55-1', 'Иванов Иван Иванович', 'ул. Ленина, 1', '2'],
+        ]);
+
+        $this->actingAs($this->admin)
+            ->post('/admin/cases/import', [...$this->defaults(), 'file' => $file])
+            ->assertRedirect();
+
+        $this->assertSame(2, ArchiveCase::where('case_number', '55-1')->count());
+        $this->assertSame([1, 2], ArchiveCase::where('case_number', '55-1')->orderBy('volume_no')->pluck('volume_no')->all());
+    }
+
+    public function test_import_from_word_pipe_lines(): void
+    {
+        $phpWord = new \PhpOffice\PhpWord\PhpWord();
+        $section = $phpWord->addSection();
+        $section->addText('номер | ФИО | адрес');
+        $section->addText('66-2 | Петров Пётр Петрович | ул. Мира, 7');
+
+        $path = tempnam(sys_get_temp_dir(), 'imp-lines').'.docx';
+        \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007')->save($path);
+
+        $this->actingAs($this->admin)->post('/admin/cases/import', [
+            ...$this->defaults(),
+            'file' => new UploadedFile($path, 'lines.docx', null, null, true),
+        ]);
+
+        $case = ArchiveCase::where('case_number', '66-2')->firstOrFail();
+        $this->assertSame('Петров Пётр Петрович', $case->employee_fio);
+        $this->assertSame('ул. Мира, 7', $case->employee_address);
+    }
+
+    public function test_word_without_table_reports_error(): void
+    {
+        $phpWord = new \PhpOffice\PhpWord\PhpWord();
+        $phpWord->addSection()->addText('Просто текст без структуры');
+
+        $path = tempnam(sys_get_temp_dir(), 'imp-empty').'.docx';
+        \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007')->save($path);
+
+        $response = $this->actingAs($this->admin)->post('/admin/cases/import', [
+            ...$this->defaults(),
+            'file' => new UploadedFile($path, 'empty.docx', null, null, true),
+        ]);
+
+        $response->assertSessionHas('import_report', fn (array $report): bool => count($report['errors']) === 1
+            && str_contains($report['errors'][0]['message'], 'ни таблицы'));
+        $this->assertSame(0, ArchiveCase::count());
+    }
+
+    public function test_word_template_download(): void
+    {
+        $response = $this->actingAs($this->admin)->get('/admin/cases/import/template?format=docx');
+
+        $response->assertOk();
+        $this->assertStringContainsString(
+            'wordprocessingml',
+            (string) $response->headers->get('Content-Type'),
+        );
     }
 
     public function test_template_download_is_xlsx(): void

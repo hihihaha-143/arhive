@@ -17,7 +17,7 @@ class ImportCasesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt,docx', 'max:5120'],
             'archived_at' => ['required', 'date'],
             'retention_years' => ['nullable', 'integer', 'min:1', 'max:100'],
             'is_permanent' => ['nullable', 'boolean'],
@@ -45,7 +45,7 @@ class ImportCasesRequest extends FormRequest
     {
         return [
             'file.required' => 'Выберите файл с делами.',
-            'file.mimes' => 'Нужен файл Excel (xlsx, xls) или CSV.',
+            'file.mimes' => 'Нужен файл Excel (xlsx, xls), CSV или Word (docx).',
             'file.max' => 'Файл больше 5 МБ.',
             'archived_at.required' => 'Укажите дату архивации по умолчанию.',
         ];

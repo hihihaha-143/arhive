@@ -7,7 +7,9 @@ use App\Models\Box;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpWord\Element\Table as WordTable;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpWord\IOFactory as WordIOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 /**
@@ -50,8 +52,16 @@ class CasesImporter
      */
     public function import(UploadedFile $file, array $defaults): array
     {
-        $sheet = IOFactory::load($file->getRealPath())->getActiveSheet();
-        $rows = $sheet->toArray(null, true, true, false);
+        try {
+            $rows = $this->readRows($file);
+        } catch (\Throwable $e) {
+            return [
+                'created' => 0,
+                'updated' => 0,
+                'skipped' => 0,
+                'errors' => [['row' => 1, 'message' => $e->getMessage()]],
+            ];
+        }
 
         if ($rows === []) {
             return ['created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => [['row' => 1, 'message' => 'Файл пуст.']]];
@@ -274,4 +284,95 @@ class CasesImporter
 
         return true;
     }
+
+    /**
+     * Читает строки из Excel/CSV или из Word (.docx): таблица либо строки через «|».
+     *
+     * @return array<int, array<int, mixed>>
+     */
+    private function readRows(UploadedFile $file): array
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        if (in_array($extension, ['docx'], true)) {
+            return $this->readWord($file);
+        }
+
+        $sheet = IOFactory::load($file->getRealPath())->getActiveSheet();
+
+        return $sheet->toArray(null, true, true, false);
+    }
+
+    /**
+     * @return array<int, array<int, mixed>>
+     */
+    private function readWord(UploadedFile $file): array
+    {
+        $document = WordIOFactory::load($file->getRealPath(), 'Word2007');
+        $rows = [];
+
+        foreach ($document->getSections() as $section) {
+            foreach ($section->getElements() as $element) {
+                if ($element instanceof WordTable) {
+                    foreach ($element->getRows() as $row) {
+                        $cells = [];
+
+                        foreach ($row->getCells() as $cell) {
+                            $cells[] = $this->cellText($cell);
+                        }
+
+                        $rows[] = $cells;
+                    }
+
+                    continue;
+                }
+
+                // Строки вида «12-3 | Иванов Иван | адрес».
+                if (method_exists($element, 'getText')) {
+                    $text = trim((string) $element->getText());
+
+                    if ($text !== '' && str_contains($text, '|')) {
+                        $rows[] = array_map('trim', explode('|', $text));
+                    }
+                }
+            }
+        }
+
+        if ($rows === []) {
+            throw new \RuntimeException('В Word-файле не найдено ни таблицы, ни строк с «|».');
+        }
+
+        return $rows;
+    }
+
+
+    /**
+     * У ячейки таблицы нет getText(): текст лежит в дочерних элементах.
+     */
+    private function cellText(object $cell): string
+    {
+        $text = '';
+
+        foreach ($cell->getElements() as $element) {
+            $children = method_exists($element, 'getElements') ? $element->getElements() : [];
+
+            // Контейнер (TextRun) отдаёт текст через детей, иначе текст задвоится.
+            if ($children !== []) {
+                foreach ($children as $child) {
+                    if (method_exists($child, 'getText')) {
+                        $text .= (string) $child->getText();
+                    }
+                }
+
+                continue;
+            }
+
+            if (method_exists($element, 'getText')) {
+                $text .= (string) $element->getText();
+            }
+        }
+
+        return trim($text);
+    }
+
 }

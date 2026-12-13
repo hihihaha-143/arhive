@@ -70,22 +70,31 @@ export default function ImportPage({ boxes, periods }: Props) {
                         Файл
                     </h2>
 
-                    <a
-                        href="/admin/cases/import/template"
-                        className="mb-4 inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                    >
-                        <Download size={15} />
-                        Скачать шаблон
-                    </a>
+                    <div className="mb-4 flex flex-wrap gap-2">
+                        <a
+                            href="/admin/cases/import/template"
+                            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                            <Download size={15} />
+                            Шаблон Excel
+                        </a>
+                        <a
+                            href="/admin/cases/import/template?format=docx"
+                            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                        >
+                            <Download size={15} />
+                            Шаблон Word
+                        </a>
+                    </div>
 
                     <div>
                         <label className={labelCls} htmlFor="file">
-                            Файл xlsx / xls / csv
+                            Файл xlsx / xls / csv / docx
                         </label>
                         <input
                             id="file"
                             type="file"
-                            accept=".xlsx,.xls,.csv"
+                            accept=".xlsx,.xls,.csv,.docx"
                             onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)}
                             className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-700 dark:text-slate-300 dark:file:bg-slate-800 dark:file:text-slate-200"
                         />
@@ -173,6 +182,7 @@ export default function ImportPage({ boxes, periods }: Props) {
                     <h2 className="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">Как это работает</h2>
                     <ul className="list-disc space-y-1 pl-4 text-sm text-slate-600 dark:text-slate-300">
                         <li>Колонки можно распознать по шапке или по порядку: номер, ФИО, адрес.</li>
+                        <li>Word: таблица или строки вида «12-3 | Иванов | адрес».</li>
                         <li>Колонка «том» необязательна, по умолчанию 1.</li>
                         <li>Повторный импорт того же тома обновляет запись, а не создаёт дубль.</li>
                         <li>Пустые строки пропускаются.</li>
