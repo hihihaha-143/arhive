@@ -9,6 +9,7 @@ use App\Models\ArchiveCase;
 use App\Models\Box;
 use App\Models\Rack;
 use App\Models\StoragePeriod;
+use App\Models\CaseLoan;
 use App\Support\Dictionaries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -164,6 +165,16 @@ class CaseController extends Controller
             ]),
             'statuses' => ArchiveCase::STATUSES,
             'activities' => $activities,
+            'openLoan' => ($loan = CaseLoan::query()->where('case_id', $case->id)->open()->latest('id')->first())
+                ? [
+                    'id' => $loan->id,
+                    'issued_to' => $loan->issued_to,
+                    'issued_department' => $loan->issued_department,
+                    'issued_at' => $loan->issued_at?->format('d.m.Y'),
+                    'due_at' => $loan->due_at?->format('d.m.Y'),
+                    'days_overdue' => $loan->days_overdue,
+                ]
+                : null,
         ]);
     }
 

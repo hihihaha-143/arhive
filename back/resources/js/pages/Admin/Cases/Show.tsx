@@ -1,4 +1,5 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { AdminLayout } from '../../../Layouts/AdminLayout';
 
@@ -85,7 +86,38 @@ const FIELD_LABELS: Record<string, string> = {
     notes: 'примечания',
 };
 
-export default function CaseShow({ case: data, volumes, activities }: { case: CaseData; volumes: Volume[]; activities: Activity[] }) {
+interface OpenLoan {
+    id: number;
+    issued_to: string;
+    issued_department: string | null;
+    issued_at: string | null;
+    due_at: string | null;
+    days_overdue: number;
+}
+
+export default function CaseShow({
+    case: data,
+    volumes,
+    activities,
+    openLoan,
+}: {
+    case: CaseData;
+    volumes: Volume[];
+    activities: Activity[];
+    openLoan: OpenLoan | null;
+}) {
+    const issue = useForm({
+        case_id: data.id,
+        with_volumes: data.volume_no > 1,
+        issued_to: '',
+        issued_department: '',
+        issued_at: new Date().toISOString().slice(0, 10),
+        due_at: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+        note: '',
+    });
+
+    const [returnDate, setReturnDate] = useState(new Date().toISOString().slice(0, 10));
+
     const remove = () => {
         if (!window.confirm(`Удалить дело ${data.display_number}? Запись можно будет восстановить.`)) return;
         router.delete(`/admin/cases/${data.id}`);
@@ -223,6 +255,105 @@ export default function CaseShow({ case: data, volumes, activities }: { case: Ca
                         </tbody>
                     </table>
                 </div>
+            </div>
+
+            <div className={`${cardCls} mt-4`}>
+                <h2 className="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">Выдача тома</h2>
+
+                {openLoan ? (
+                    <div>
+                        <p className="text-sm text-slate-700 dark:text-slate-300">
+                            Выдан: <b>{openLoan.issued_to}</b>
+                            {openLoan.issued_department ? ` (${openLoan.issued_department})` : ''} ·{' '}
+                            {openLoan.issued_at} · срок {openLoan.due_at ?? '—'}
+                            {openLoan.days_overdue > 0 && (
+                                <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700 dark:bg-red-950/50 dark:text-red-300">
+                                    просрочен на {openLoan.days_overdue} дн.
+                                </span>
+                            )}
+                        </p>
+
+                        <div className="mt-3 flex flex-wrap items-end gap-2">
+                            <label className="text-sm text-slate-600 dark:text-slate-300">
+                                Дата возврата
+                                <input
+                                    type="date"
+                                    className="mt-1 block rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+                                    value={returnDate}
+                                    onChange={(event) => setReturnDate(event.target.value)}
+                                />
+                            </label>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.post(`/admin/loans/${openLoan.id}/return`, { returned_at: returnDate }, { preserveScroll: true })
+                                }
+                                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                            >
+                                Зафиксировать возврат
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <form
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            issue.post('/admin/loans/issue', { preserveScroll: true });
+                        }}
+                        className="grid gap-2 sm:grid-cols-4"
+                    >
+                        <input
+                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            placeholder="Кому выдано (ФИО)"
+                            value={issue.data.issued_to}
+                            onChange={(event) => issue.setData('issued_to', event.target.value)}
+                        />
+                        <input
+                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            placeholder="Отдел"
+                            value={issue.data.issued_department}
+                            onChange={(event) => issue.setData('issued_department', event.target.value)}
+                        />
+                        <input
+                            type="date"
+                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            value={issue.data.issued_at}
+                            onChange={(event) => issue.setData('issued_at', event.target.value)}
+                        />
+                        <input
+                            type="date"
+                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            value={issue.data.due_at}
+                            onChange={(event) => issue.setData('due_at', event.target.value)}
+                        />
+
+                        {data.volume_no > 1 && (
+                            <label className="flex items-center gap-1.5 text-xs text-slate-600 sm:col-span-2 dark:text-slate-300">
+                                <input
+                                    type="checkbox"
+                                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                                    checked={issue.data.with_volumes}
+                                    onChange={(event) => issue.setData('with_volumes', event.target.checked)}
+                                />
+                                выдать весь комплект
+                            </label>
+                        )}
+
+                        <button
+                            type="submit"
+                            disabled={issue.processing}
+                            className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-blue-700 sm:col-span-2"
+                        >
+                            Выдать
+                        </button>
+
+                        {(issue.errors.issued_to || issue.errors.due_at) && (
+                            <p className="text-xs text-red-600 sm:col-span-4 dark:text-red-400">
+                                {issue.errors.issued_to ?? issue.errors.due_at}
+                            </p>
+                        )}
+                    </form>
+                )}
             </div>
 
             <div className={`${cardCls} mt-4`}>

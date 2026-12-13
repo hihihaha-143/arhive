@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ArchiveCase;
 use App\Models\ArchiveRequest;
+use App\Models\CaseLoan;
 use App\Models\Box;
 use App\Models\Rack;
 use App\Models\User;
@@ -77,6 +78,8 @@ class DashboardController extends Controller
                 'boxes_on_floor' => Box::where('status', 'on_floor')->count(),
                 'cases_without_place' => ArchiveCase::whereNull('box_id')->count(),
                 'users' => User::count(),
+                'issued_now' => CaseLoan::open()->count(),
+                'overdue_returns' => CaseLoan::overdue()->count(),
             ],
             'racks' => $racks,
             'newRequests' => ArchiveRequest::query()

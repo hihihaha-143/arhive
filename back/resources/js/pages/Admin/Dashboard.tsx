@@ -14,6 +14,8 @@ interface Stats {
     boxes_on_floor: number;
     cases_without_place: number;
     users: number;
+    issued_now: number;
+    overdue_returns: number;
 }
 
 interface RackFill {
@@ -88,6 +90,8 @@ export default function Dashboard({
         { label: 'Истекает в этом году', value: stats.expiring_this_year, accent: 'text-amber-600 dark:text-amber-400' },
         { label: 'Просрочено', value: stats.overdue, accent: 'text-red-600 dark:text-red-400' },
         { label: 'Уничтожено', value: stats.destroyed, accent: 'text-slate-500 dark:text-slate-400' },
+        { label: 'Выдано сейчас', value: stats.issued_now, accent: 'text-blue-600 dark:text-blue-400' },
+        { label: 'Просрочено возвратов', value: stats.overdue_returns, accent: 'text-red-600 dark:text-red-400' },
     ];
 
     return (
@@ -101,7 +105,7 @@ export default function Dashboard({
                 </p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {cards.map((card) => (
                     <div key={card.label} className={cardCls}>
                         <p className="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">{card.label}</p>

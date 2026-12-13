@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CaseController;
 use App\Http\Controllers\Admin\CaseExportController;
 use App\Http\Controllers\Admin\CaseImportController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\LoanController;
 use App\Http\Controllers\Admin\DirectoryController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\SettingsPageController;
@@ -97,6 +98,12 @@ Route::middleware(['auth', 'can:admin'])
         Route::get('/destruction/acts/{act}', [DestructionActController::class, 'show'])->name('acts.show');
         Route::get('/destruction/acts/{act}/download', [DestructionActController::class, 'download'])->name('acts.download');
         // Отчёты и описи (п.8).
+        // Выдача и возврат (O).
+        Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
+        Route::post('/loans/issue', [LoanController::class, 'issue'])->name('loans.issue');
+        Route::post('/loans/{loan}/return', [LoanController::class, 'returnLoan'])->name('loans.return');
+        Route::get('/loans/export', [LoanController::class, 'export'])->name('loans.export');
+
         // Настройки (K): пользователи, справочники, параметры.
         Route::get('/settings', SettingsPageController::class)->name('settings');
         Route::post('/settings/users', [UserController::class, 'store'])->name('settings.users.store');
