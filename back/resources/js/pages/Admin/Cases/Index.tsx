@@ -7,7 +7,8 @@ import {
     type RowSelectionState,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, Filter, Plus, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { useMemo, useRef, useState } from 'react';
 import { AdminLayout } from '../../../Layouts/AdminLayout';
 
 interface CaseRow {
@@ -229,6 +230,8 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
         [],
     );
 
+    const tableScrollRef = useRef<HTMLDivElement>(null);
+
     const table = useReactTable({
         data: cases.data,
         columns,
@@ -237,6 +240,15 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
         enableRowSelection: true,
         state: { rowSelection: selection },
         onRowSelectionChange: setSelection,
+    });
+
+    const rows = table.getRowModel().rows;
+
+    const virtualizer = useVirtualizer({
+        count: rows.length,
+        getScrollElement: () => tableScrollRef.current,
+        estimateSize: () => 44,
+        overscan: 10,
     });
 
     const sortArrow = (field: string) =>
@@ -491,7 +503,10 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
                 </div>
             )}
 
-            <div className="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+            <div
+                ref={tableScrollRef}
+                className="max-h-[640px] overflow-auto rounded-xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
+            >
                 <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
                         {table.getHeaderGroups().map((group) => (
@@ -536,15 +551,28 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
                             </tr>
                         )}
 
-                        {table.getRowModel().rows.map((row) => (
-                            <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                {row.getVisibleCells().map((cell) => (
-                                    <td key={cell.id} className="whitespace-nowrap px-3 py-2">
-                                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                    </td>
-                                ))}
-                            </tr>
-                        ))}
+                        {virtualizer.getVirtualItems().map((virtualRow) => {
+                            const row = rows[virtualRow.index];
+
+                            if (!row) {
+                                return null;
+                            }
+
+                            return (
+                                <tr
+                                    key={row.id}
+                                    data-index={virtualRow.index}
+                                    ref={virtualizer.measureElement}
+                                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                                >
+                                    {row.getVisibleCells().map((cell) => (
+                                        <td key={cell.id} className="whitespace-nowrap px-3 py-2">
+                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                        </td>
+                                    ))}
+                                </tr>
+                            );
+                        })}
                     </tbody>
                 </table>
             </div>

@@ -7,6 +7,7 @@ use App\Http\Requests\StoreArchiveRequestRequest;
 use App\Models\ArchiveRequest;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Support\Dictionaries;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,11 +26,7 @@ class PublicRequestController extends Controller
         }
 
         return Inertia::render('Auth/Login', [
-            'departments' => Department::query()
-                ->where('is_active', true)
-                ->orderBy('sort_order')
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'departments' => Dictionaries::departments(),
 
             'employees' => Employee::query()
                 ->where('is_active', true)

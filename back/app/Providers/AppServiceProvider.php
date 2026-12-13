@@ -3,7 +3,13 @@
 namespace App\Providers;
 
 use App\Models\AuthLog;
+use App\Models\Box;
+use App\Models\Department;
+use App\Models\Rack;
+use App\Models\Shelf;
+use App\Models\StoragePeriod;
 use App\Models\User;
+use App\Support\Dictionaries;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -22,6 +28,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // Одна роль — администратор архива (ТЗ §1). spatie/permission не используется.
         Gate::define('admin', fn (User $user): bool => (bool) $user->is_admin);
+
+        // Кэш справочников сбрасывается при любом изменении (ТЗ §6).
+        foreach ([Rack::class, Shelf::class, Box::class, Department::class, StoragePeriod::class] as $model) {
+            $model::saved(fn () => Dictionaries::forget());
+            $model::deleted(fn () => Dictionaries::forget());
+        }
 
         // Журнал входов (ТЗ §5): кто, когда, IP — без паролей и токенов.
         Event::listen(Login::class, fn (Login $event) => AuthLog::create([

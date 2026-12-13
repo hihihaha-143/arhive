@@ -99,6 +99,7 @@ class ReportController extends Controller
             $case->is_permanent ? 'постоянно' : $case->retention_years,
             $case->destroy_after?->format('d.m.Y'),
             $case->pages_count,
+            $case->retention_basis,
         ])->all();
 
         $place = $box->shelf
@@ -106,7 +107,7 @@ class ReportController extends Controller
             : 'на полу'.($box->floor_note ? ': '.$box->floor_note : '');
 
         return $this->render($request, $builder, 'Опись коробки '.$box->code, [
-            '№', 'Дело', 'Том', 'ФИО', 'Дата архив.', 'Срок', 'Уничтожить после', 'Стр.',
+            '№', 'Дело', 'Том', 'ФИО', 'Дата архив.', 'Срок', 'Уничтожить после', 'Стр.', 'Основание',
         ], $rows, [$place, 'дел: '.count($rows)], 'opis-korobki-'.$box->code);
     }
 

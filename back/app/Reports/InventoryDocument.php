@@ -21,7 +21,7 @@ class InventoryDocument
     {
         return [
             '№', 'Стеллаж', 'Полка', 'Коробка', 'Дело', 'Том', 'ФИО',
-            'Дата архив.', 'Срок', 'Уничтожить после', 'Стр.',
+            'Дата архив.', 'Срок', 'Уничтожить после', 'Стр.', 'Основание срока',
         ];
     }
 
@@ -55,6 +55,7 @@ class InventoryDocument
             $case->is_permanent ? 'постоянно' : $case->retention_years,
             $case->destroy_after?->format('d.m.Y'),
             $case->pages_count,
+            $case->retention_basis,
         ])->all();
     }
 

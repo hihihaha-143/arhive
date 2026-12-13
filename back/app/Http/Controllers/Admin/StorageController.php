@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Box;
 use App\Models\Rack;
 use App\Models\Shelf;
+use App\Support\Dictionaries;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -62,15 +63,7 @@ class StorageController extends Controller
                     'floor_note' => $box->floor_note,
                     'capacity_pages' => $box->capacity_pages,
                 ]),
-            'shelves' => Shelf::query()
-                ->with('rack:id,code')
-                ->orderBy('rack_id')
-                ->orderBy('level')
-                ->get()
-                ->map(fn (Shelf $shelf): array => [
-                    'id' => $shelf->id,
-                    'label' => $shelf->rack->code.'-'.$shelf->level,
-                ]),
+            'shelves' => Dictionaries::shelves(),
             'stats' => [
                 'racks' => Rack::count(),
                 'shelves' => Shelf::count(),

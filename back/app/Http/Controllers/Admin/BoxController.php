@@ -8,6 +8,7 @@ use App\Models\Box;
 use App\Models\Shelf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Support\Dictionaries;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,15 +47,7 @@ class BoxController extends Controller
                 ->orderBy('code')
                 ->get(['id', 'code'])
                 ->map(fn (Box $other): array => ['id' => $other->id, 'code' => $other->code]),
-            'shelves' => Shelf::query()
-                ->with('rack:id,code')
-                ->orderBy('rack_id')
-                ->orderBy('level')
-                ->get()
-                ->map(fn (Shelf $shelf): array => [
-                    'id' => $shelf->id,
-                    'label' => $shelf->rack->code.'-'.$shelf->level,
-                ]),
+            'shelves' => Dictionaries::shelves(),
         ]);
     }
 

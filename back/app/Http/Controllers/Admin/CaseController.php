@@ -9,6 +9,7 @@ use App\Models\ArchiveCase;
 use App\Models\Box;
 use App\Models\Rack;
 use App\Models\StoragePeriod;
+use App\Support\Dictionaries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -96,18 +97,12 @@ class CaseController extends Controller
             'filters' => $filters,
             'sort' => ['field' => $sort, 'dir' => $dir],
             'options' => [
-                'racks' => Rack::orderBy('sort_order')->get(['id', 'code']),
-                'shelves' => \App\Models\Shelf::query()
-                    ->with('rack:id,code')
-                    ->orderBy('rack_id')
-                    ->orderBy('level')
-                    ->get()
-                    ->map(fn ($shelf): array => [
-                        'id' => $shelf->id,
-                        'label' => $shelf->rack->code.'-'.$shelf->level,
-                    ]),
-                'boxes' => Box::orderBy('code')->get(['id', 'code'])
-                    ->map(fn (Box $box): array => ['id' => $box->id, 'code' => $box->code]),
+                'racks' => Dictionaries::racks(),
+                'shelves' => Dictionaries::shelves(),
+                'boxes' => collect(Dictionaries::boxes())->map(fn (array $box): array => [
+                    'id' => $box['id'],
+                    'code' => $box['code'],
+                ])->all(),
                 'floorBoxes' => Box::where('status', 'on_floor')->orderBy('code')->get(['id', 'code'])
                     ->map(fn (Box $box): array => ['id' => $box->id, 'code' => $box->code]),
                 'statuses' => ArchiveCase::STATUSES,
@@ -318,18 +313,8 @@ class CaseController extends Controller
     private function formOptions(): array
     {
         return [
-            'boxes' => Box::query()
-                ->with('shelf.rack')
-                ->orderBy('code')
-                ->get()
-                ->map(fn (Box $box): array => [
-                    'id' => $box->id,
-                    'code' => $box->code,
-                    'place' => $box->shelf
-                        ? ($box->shelf->rack?->code.' / '.$box->shelf->code)
-                        : 'на полу',
-                ]),
-            'periods' => StoragePeriod::orderBy('sort_order')->get(['id', 'label', 'years', 'is_permanent']),
+            'boxes' => Dictionaries::boxes(),
+            'periods' => Dictionaries::periods(),
             'statuses' => ArchiveCase::STATUSES,
         ];
     }
