@@ -65,15 +65,6 @@ class PageController extends Controller
         ]);
     }
 
-    public function cases(): Response
-    {
-        return Inertia::render('Admin/Placeholder', [
-            'title' => 'Дела',
-            'lead' => 'Реестр личных дел, тома, импорт из Excel/Word и массовые операции.',
-            'stage' => 'п.4 ТЗ',
-        ]);
-    }
-
     public function destruction(): Response
     {
         return Inertia::render('Admin/Placeholder', [

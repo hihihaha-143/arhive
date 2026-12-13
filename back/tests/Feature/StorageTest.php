@@ -181,6 +181,61 @@ class StorageTest extends TestCase
                 ->has('shelves'));
     }
 
+    public function test_box_fullness_is_computed_by_pages(): void
+    {
+        $box = $this->makeBox(['code' => 'F-01']);
+
+        \App\Models\ArchiveCase::create([
+            'case_number' => '1-1', 'volume_no' => 1, 'employee_fio' => 'Иванов И.И.',
+            'box_id' => $box->id, 'archived_at' => '2020-01-01', 'retention_years' => 5,
+            'pages_count' => 300, 'status' => 'active',
+        ]);
+        \App\Models\ArchiveCase::create([
+            'case_number' => '1-2', 'volume_no' => 1, 'employee_fio' => 'Петров П.П.',
+            'box_id' => $box->id, 'archived_at' => '2020-01-01', 'retention_years' => 5,
+            'pages_count' => 400, 'status' => 'active',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get('/admin/storage')
+            ->assertInertia(function (Assert $page): void {
+                $boxes = collect($page->toArray()['props']['racks'])
+                    ->flatMap(fn (array $rack) => $rack['shelves'])
+                    ->flatMap(fn (array $shelf) => $shelf['boxes'])
+                    ->keyBy('code');
+
+                $this->assertSame(700, $boxes['F-01']['pages_count']);
+                $this->assertSame(2, $boxes['F-01']['cases_count']);
+                $this->assertSame(70, $boxes['F-01']['fill_percent']);
+            });
+    }
+
+    public function test_box_over_capacity_is_soft_warning_not_blocker(): void
+    {
+        $box = $this->makeBox(['code' => 'OVER-01']);
+
+        \App\Models\ArchiveCase::create([
+            'case_number' => '9-1', 'volume_no' => 1, 'employee_fio' => 'Сидоров С.С.',
+            'box_id' => $box->id, 'archived_at' => '2020-01-01', 'retention_years' => 5,
+            'pages_count' => 1500, 'status' => 'active',
+        ]);
+
+        $this->actingAs($this->admin)->get('/admin/storage')->assertOk();
+
+        $this->assertSame(150, $this->fillPercentFor('OVER-01'));
+    }
+
+    private function fillPercentFor(string $code): int
+    {
+        $response = $this->actingAs($this->admin)->get('/admin/storage');
+        $props = $response->viewData('page')['props'];
+
+        return collect($props['racks'])
+            ->flatMap(fn (array $rack) => $rack['shelves'])
+            ->flatMap(fn (array $shelf) => $shelf['boxes'])
+            ->firstWhere('code', $code)['fill_percent'];
+    }
+
     public function test_racks_page_lists_shelves(): void
     {
         $this->actingAs($this->admin)

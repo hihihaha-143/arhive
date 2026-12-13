@@ -16,6 +16,8 @@ class BoxController extends Controller
     public function show(Box $box): Response
     {
         $box->load('shelf.rack');
+        $box->loadCount('cases');
+        $box->loadSum('cases', 'pages_count');
 
         return Inertia::render('Admin/Boxes/Show', [
             'box' => [
@@ -33,9 +35,11 @@ class BoxController extends Controller
                     'level' => $box->shelf->level,
                     'rack_code' => $box->shelf->rack?->code,
                 ] : null,
-                'cases_count' => 0,
-                'pages_count' => 0,
-                'fill_percent' => 0,
+                'cases_count' => (int) $box->cases_count,
+                'pages_count' => (int) ($box->cases_sum_pages_count ?? 0),
+                'fill_percent' => $box->capacity_pages > 0
+                    ? (int) round(((int) ($box->cases_sum_pages_count ?? 0)) / $box->capacity_pages * 100)
+                    : 0,
             ],
             'shelves' => Shelf::query()
                 ->with('rack:id,code')

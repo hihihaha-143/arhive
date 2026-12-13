@@ -1,0 +1,201 @@
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { AdminLayout } from '../../../Layouts/AdminLayout';
+
+interface CaseData {
+    id: number;
+    case_number: string;
+    volume_no: number;
+    display_number: string;
+    employee_fio: string;
+    employee_address: string | null;
+    employee_birth_date: string | null;
+    employee_position: string | null;
+    box_id: number | null;
+    box_code: string | null;
+    place: string;
+    archived_at: string | null;
+    retention_years: number | null;
+    retention_basis: string | null;
+    is_permanent: boolean;
+    destroy_after: string | null;
+    pages_count: number | null;
+    status: string;
+    status_label: string;
+    notes: string | null;
+}
+
+interface Volume {
+    id: number;
+    volume_no: number;
+    display_number: string;
+    box_code: string | null;
+    place: string;
+    archived_at: string | null;
+    destroy_after: string | null;
+    pages_count: number | null;
+    status_label: string;
+    is_current: boolean;
+}
+
+const cardCls = 'rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800';
+const btnGhost =
+    'inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800';
+
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
+    return (
+        <div className="flex justify-between gap-4 border-b border-slate-100 py-2 last:border-0 dark:border-slate-800">
+            <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
+            <dd className="text-right text-slate-900 dark:text-slate-100">{value ?? '—'}</dd>
+        </div>
+    );
+}
+
+function formatDate(value: string | null): string {
+    if (!value) return '—';
+    const [year, month, day] = value.split('-');
+    return `${day}.${month}.${year}`;
+}
+
+export default function CaseShow({ case: data, volumes }: { case: CaseData; volumes: Volume[] }) {
+    const remove = () => {
+        if (!window.confirm(`Удалить дело ${data.display_number}? Запись можно будет восстановить.`)) return;
+        router.delete(`/admin/cases/${data.id}`);
+    };
+
+    const expired = data.destroy_after !== null && data.destroy_after <= new Date().toISOString().slice(0, 10);
+
+    return (
+        <AdminLayout>
+            <Head title={`Дело ${data.display_number}`} />
+
+            <div className="mb-4">
+                <Link
+                    href="/admin/cases"
+                    className="mb-2 inline-flex items-center gap-1 text-sm text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                >
+                    <ArrowLeft size={14} />
+                    К списку дел
+                </Link>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">{data.display_number}</h1>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                            {data.employee_fio} · {data.status_label}
+                        </p>
+                    </div>
+
+                    <div className="flex gap-2">
+                        <Link href={`/admin/cases/${data.id}/edit`} className={btnGhost}>
+                            <Pencil size={15} />
+                            Изменить
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={remove}
+                            className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 dark:border-red-900/60 dark:text-red-300 dark:hover:bg-red-950/40"
+                        >
+                            <Trash2 size={15} />
+                            Удалить
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-3">
+                <div className={`${cardCls} lg:col-span-2`}>
+                    <h2 className="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">Сведения о деле</h2>
+                    <dl className="text-sm">
+                        <Row label="Номер дела" value={data.case_number} />
+                        <Row label="Том" value={data.volume_no} />
+                        <Row label="ФИО" value={data.employee_fio} />
+                        <Row label="Адрес" value={data.employee_address} />
+                        <Row label="Дата рождения" value={formatDate(data.employee_birth_date)} />
+                        <Row label="Должность" value={data.employee_position} />
+                        <Row label="Страниц в томе" value={data.pages_count} />
+                        <Row
+                            label="Основание срока"
+                            value={data.retention_basis ? <span className="italic">{data.retention_basis}</span> : null}
+                        />
+                        {data.notes && (
+                            <Row label="Примечания" value={<span className="text-slate-600 dark:text-slate-300">{data.notes}</span>} />
+                        )}
+                    </dl>
+                </div>
+
+                <div className={cardCls}>
+                    <h2 className="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">Хранение и срок</h2>
+                    <dl className="text-sm">
+                        <Row label="Место" value={data.place} />
+                        <Row label="Архивировано" value={formatDate(data.archived_at)} />
+                        <Row
+                            label="Срок хранения"
+                            value={data.is_permanent ? 'постоянно' : `${data.retention_years ?? '—'} лет`}
+                        />
+                        <Row
+                            label="Уничтожить после"
+                            value={
+                                <span className={expired ? 'font-semibold text-red-600 dark:text-red-400' : ''}>
+                                    {data.is_permanent ? '—' : formatDate(data.destroy_after)}
+                                    {expired && ' · просрочено'}
+                                </span>
+                            }
+                        />
+                        <Row label="Статус" value={data.status_label} />
+                    </dl>
+
+                    <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+                        История изменений появится вместе с журналом (п.9). Выдача томов — п.6.
+                    </div>
+                </div>
+            </div>
+
+            <div className={`${cardCls} mt-4`}>
+                <h2 className="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Тома этого дела ({volumes.length})
+                </h2>
+
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                        <thead className="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">
+                            <tr>
+                                <th className="py-1.5 pr-3 font-semibold">Том</th>
+                                <th className="py-1.5 pr-3 font-semibold">Место</th>
+                                <th className="py-1.5 pr-3 font-semibold">Архив</th>
+                                <th className="py-1.5 pr-3 font-semibold">Уничтожить после</th>
+                                <th className="py-1.5 pr-3 font-semibold">Стр.</th>
+                                <th className="py-1.5 pr-3 font-semibold">Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                            {volumes.map((volume) => (
+                                <tr key={volume.id} className={volume.is_current ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''}>
+                                    <td className="py-2 pr-3">
+                                        {volume.is_current ? (
+                                            <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                                т. {volume.volume_no}
+                                            </span>
+                                        ) : (
+                                            <Link
+                                                href={`/admin/cases/${volume.id}`}
+                                                className="font-medium text-blue-700 hover:underline dark:text-blue-400"
+                                            >
+                                                т. {volume.volume_no}
+                                            </Link>
+                                        )}
+                                    </td>
+                                    <td className="py-2 pr-3">{volume.place}</td>
+                                    <td className="py-2 pr-3">{formatDate(volume.archived_at)}</td>
+                                    <td className="py-2 pr-3">{formatDate(volume.destroy_after)}</td>
+                                    <td className="py-2 pr-3">{volume.pages_count ?? '—'}</td>
+                                    <td className="py-2 pr-3">{volume.status_label}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </AdminLayout>
+    );
+}

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\BoxController;
+use App\Http\Controllers\Admin\CaseController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\RackController;
 use App\Http\Controllers\Admin\ShelfController;
@@ -48,7 +49,17 @@ Route::middleware(['auth', 'can:admin'])
         Route::post('/boxes/{box}/floor', [BoxController::class, 'toFloor'])->name('boxes.floor');
         Route::post('/boxes/{box}/shelf', [BoxController::class, 'toShelf'])->name('boxes.shelf');
 
-        Route::get('/cases', [PageController::class, 'cases'])->name('cases');
+        // Дела и тома (п.4).
+        Route::get('/cases', [CaseController::class, 'index'])->name('cases.index');
+        Route::get('/cases/create', [CaseController::class, 'create'])->name('cases.create');
+        Route::post('/cases', [CaseController::class, 'store'])->name('cases.store');
+        Route::post('/cases/bulk', [CaseController::class, 'bulk'])->name('cases.bulk');
+        Route::post('/cases/{id}/restore', [CaseController::class, 'restore'])->name('cases.restore');
+        Route::get('/cases/{case}', [CaseController::class, 'show'])->name('cases.show');
+        Route::get('/cases/{case}/edit', [CaseController::class, 'edit'])->name('cases.edit');
+        Route::put('/cases/{case}', [CaseController::class, 'update'])->name('cases.update');
+        Route::delete('/cases/{case}', [CaseController::class, 'destroy'])->name('cases.destroy');
+
         Route::get('/destruction', [PageController::class, 'destruction'])->name('destruction');
         Route::get('/reports', [PageController::class, 'reports'])->name('reports');
     });
