@@ -72,6 +72,23 @@ class DestructionActTest extends TestCase
         }
     }
 
+    public function test_act_creation_is_logged(): void
+    {
+        $this->makeCase(['case_number' => '11-1']);
+
+        $this->actingAs($this->admin)
+            ->post('/admin/destruction/acts', ['case_numbers' => ['11-1'], 'year' => now()->year]);
+
+        $act = DestructionAct::firstOrFail();
+
+        $this->assertDatabaseHas('activity_log', [
+            'subject_type' => DestructionAct::class,
+            'subject_id' => $act->id,
+            'event' => 'created',
+            'log_name' => 'act',
+        ]);
+    }
+
     public function test_act_numbers_increment(): void
     {
         $this->makeCase(['case_number' => '1-1']);

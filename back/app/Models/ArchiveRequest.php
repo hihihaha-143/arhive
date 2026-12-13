@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -15,6 +17,8 @@ use Illuminate\Support\Str;
 ])]
 class ArchiveRequest extends Model
 {
+    use LogsActivity;
+
     use SoftDeletes;
 
     public const STATUSES = [
@@ -70,4 +74,14 @@ class ArchiveRequest extends Model
 
         return $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
     }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['status', 'admin_comment', 'case_number', 'volume_no', 'applicant_lastname', 'department_id'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->useLogName('request');
+    }
+
 }

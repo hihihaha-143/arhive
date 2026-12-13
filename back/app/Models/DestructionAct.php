@@ -4,12 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['act_number', 'act_date', 'formed_by', 'file_path', 'snapshot', 'note'])]
 class DestructionAct extends Model
 {
+    use LogsActivity;
+
     protected function casts(): array
     {
         return [
@@ -45,4 +49,14 @@ class DestructionAct extends Model
 
         return $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
     }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['act_number', 'act_date', 'note'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->useLogName('act');
+    }
+
 }

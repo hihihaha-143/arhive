@@ -102,6 +102,26 @@ class AdminRequestTest extends TestCase
         $this->assertSame('Дело найдено, готово к выдаче', $this->requestModel->admin_comment);
     }
 
+    public function test_status_change_is_written_to_activity_log(): void
+    {
+        $this->actingAs($this->admin)
+            ->patch("/admin/requests/{$this->requestModel->id}/status", [
+                'status' => 'in_progress',
+                'admin_comment' => 'Взяли в работу',
+            ])
+            ->assertRedirect();
+
+        $activity = \Spatie\Activitylog\Models\Activity::query()
+            ->where('subject_type', \App\Models\ArchiveRequest::class)
+            ->where('subject_id', $this->requestModel->id)
+            ->where('event', 'updated')
+            ->latest()
+            ->firstOrFail();
+
+        $this->assertSame('request', $activity->log_name);
+        $this->assertSame('in_progress', $activity->attribute_changes['attributes']['status']);
+    }
+
     public function test_invalid_status_is_rejected(): void
     {
         $this->actingAs($this->admin)
