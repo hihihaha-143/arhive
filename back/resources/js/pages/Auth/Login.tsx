@@ -1,0 +1,128 @@
+import { Head, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { FilePlus2, LogIn } from 'lucide-react';
+import { RequestModal } from '../../Components/RequestModal';
+import type { DepartmentOption, EmployeeOption } from '../../types';
+
+interface Props {
+    departments: DepartmentOption[];
+    employees: EmployeeOption[];
+    defaults: { needed_until: string };
+}
+
+export default function Login({ departments, employees, defaults }: Props) {
+    // Ссылка /#request открывает модалку сразу — удобно для сотрудников.
+    const [modalOpen, setModalOpen] = useState(() => window.location.hash === '#request');
+    const { data, setData, post, processing, errors, reset } = useForm({
+        login: '',
+        password: '',
+        remember: false,
+    });
+
+    const submit = (event: React.FormEvent) => {
+        event.preventDefault();
+        post('/login', {
+            onFinish: () => reset('password'),
+        });
+    };
+
+    return (
+        <>
+            <Head title="Вход" />
+
+            <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10">
+                <div className="w-full max-w-md">
+                    <div className="mb-6 text-center">
+                        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Архив личных дел</h1>
+                        <p className="mt-1 text-sm text-slate-500">Учёт и выдача дел архива</p>
+                    </div>
+
+                    <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+                        <h2 className="text-base font-semibold text-slate-900">Вход для администратора</h2>
+
+                        <form onSubmit={submit} className="mt-4 space-y-4">
+                            <div>
+                                <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="login">
+                                    Логин
+                                </label>
+                                <input
+                                    id="login"
+                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                                    value={data.login}
+                                    onChange={(event) => setData('login', event.target.value)}
+                                    autoComplete="username"
+                                    autoFocus
+                                    required
+                                />
+                                {errors.login && <p className="mt-1 text-xs text-red-600">{errors.login}</p>}
+                            </div>
+
+                            <div>
+                                <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor="password">
+                                    Пароль
+                                </label>
+                                <input
+                                    id="password"
+                                    type="password"
+                                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                                    value={data.password}
+                                    onChange={(event) => setData('password', event.target.value)}
+                                    autoComplete="current-password"
+                                    required
+                                />
+                                {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password}</p>}
+                            </div>
+
+                            <label className="flex items-center gap-2 text-sm text-slate-600">
+                                <input
+                                    type="checkbox"
+                                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                                    checked={data.remember}
+                                    onChange={(event) => setData('remember', event.target.checked)}
+                                />
+                                Запомнить меня
+                            </label>
+
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+                            >
+                                <LogIn size={16} />
+                                Войти
+                            </button>
+                        </form>
+                    </div>
+
+                    <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wide text-slate-400">
+                        <span className="h-px flex-1 bg-slate-300" />
+                        или
+                        <span className="h-px flex-1 bg-slate-300" />
+                    </div>
+
+                    <div className="rounded-2xl border border-dashed border-blue-300 bg-blue-50/60 p-6 text-center">
+                        <p className="text-sm text-slate-600">
+                            Подать заявку на выдачу дела может любой сотрудник — без входа и регистрации.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setModalOpen(true)}
+                            className="mt-4 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                        >
+                            <FilePlus2 size={16} />
+                            Оставить заявку
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <RequestModal
+                open={modalOpen}
+                onClose={() => setModalOpen(false)}
+                departments={departments}
+                employees={employees}
+                defaultNeededUntil={defaults.needed_until}
+            />
+        </>
+    );
+}

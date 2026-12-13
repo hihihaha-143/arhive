@@ -5,3 +5,4 @@ back/database/database.sqlite
 front/node_modules/
 front/dist/
 .DS_Store
+_legacy/
