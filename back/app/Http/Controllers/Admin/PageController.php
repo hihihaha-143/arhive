@@ -74,15 +74,6 @@ class PageController extends Controller
         ]);
     }
 
-    public function storage(): Response
-    {
-        return Inertia::render('Admin/Placeholder', [
-            'title' => 'Хранение',
-            'lead' => 'Схема 8 × 4, коробки, заполненность по страницам.',
-            'stage' => 'п.3 ТЗ',
-        ]);
-    }
-
     public function destruction(): Response
     {
         return Inertia::render('Admin/Placeholder', [

@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\BoxController;
 use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\Admin\RackController;
+use App\Http\Controllers\Admin\ShelfController;
+use App\Http\Controllers\Admin\StorageController;
 use App\Http\Controllers\PublicRequestController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,8 +30,25 @@ Route::middleware(['auth', 'can:admin'])
     ->group(function (): void {
         Route::get('/', [PageController::class, 'dashboard'])->name('dashboard');
         Route::get('/requests', [PageController::class, 'requests'])->name('requests');
+
+        // Хранение: схема, стеллажи, полки, коробки (п.3).
+        Route::get('/storage', [StorageController::class, 'index'])->name('storage');
+
+        Route::get('/racks', [RackController::class, 'index'])->name('racks.index');
+        Route::put('/racks/{rack}', [RackController::class, 'update'])->name('racks.update');
+
+        Route::post('/racks/{rack}/shelves', [ShelfController::class, 'store'])->name('shelves.store');
+        Route::put('/shelves/{shelf}', [ShelfController::class, 'update'])->name('shelves.update');
+        Route::delete('/shelves/{shelf}', [ShelfController::class, 'destroy'])->name('shelves.destroy');
+
+        Route::post('/boxes', [BoxController::class, 'store'])->name('boxes.store');
+        Route::get('/boxes/{box}', [BoxController::class, 'show'])->name('boxes.show');
+        Route::put('/boxes/{box}', [BoxController::class, 'update'])->name('boxes.update');
+        Route::delete('/boxes/{box}', [BoxController::class, 'destroy'])->name('boxes.destroy');
+        Route::post('/boxes/{box}/floor', [BoxController::class, 'toFloor'])->name('boxes.floor');
+        Route::post('/boxes/{box}/shelf', [BoxController::class, 'toShelf'])->name('boxes.shelf');
+
         Route::get('/cases', [PageController::class, 'cases'])->name('cases');
-        Route::get('/storage', [PageController::class, 'storage'])->name('storage');
         Route::get('/destruction', [PageController::class, 'destruction'])->name('destruction');
         Route::get('/reports', [PageController::class, 'reports'])->name('reports');
     });
