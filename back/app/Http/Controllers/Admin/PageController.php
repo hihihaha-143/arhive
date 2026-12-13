@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ArchiveRequest;
+use App\Models\Box;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\Rack;
+use App\Models\Shelf;
+use App\Models\StoragePeriod;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,9 +26,12 @@ class PageController extends Controller
             'stats' => [
                 'requests_new' => ArchiveRequest::query()->where('status', 'new')->count(),
                 'requests_total' => ArchiveRequest::query()->count(),
+                'racks' => Rack::query()->count(),
+                'shelves' => Shelf::query()->count(),
+                'boxes' => Box::query()->count(),
+                'storage_periods' => StoragePeriod::query()->count(),
                 'departments' => Department::query()->count(),
                 'employees' => Employee::query()->where('is_active', true)->count(),
-                'users' => User::query()->count(),
             ],
         ]);
     }
