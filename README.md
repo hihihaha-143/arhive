@@ -41,6 +41,19 @@ powershell -ExecutionPolicy Bypass -File .\ops\lan-access.ps1
 
 Проверка: с другой машины открыть `http://<сетевой IP>:8000`.
 
+## Демо-данные
+
+Интерфейс не должен выглядеть пустым, поэтому есть наполнение «рыбой»:
+
+```bash
+cd back
+php artisan db:seed --class=DemoRequestSeeder   # 12 заявок во всех статусах
+php artisan migrate:fresh --seed                # сброс к чистой базе (только справочники)
+```
+
+`DemoRequestSeeder` **не** входит в `DatabaseSeeder`: на боевой базе он не запустится
+случайно. Демо-заявки помечены только содержанием — отдельных флагов в схеме нет.
+
 ## Проверки
 
 ```bash
