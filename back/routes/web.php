@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\CaseExportController;
 use App\Http\Controllers\Admin\CaseImportController;
 use App\Http\Controllers\Admin\DestructionActController;
 use App\Http\Controllers\Admin\DestructionController;
+use App\Http\Controllers\Admin\ExportController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\RackController;
 use App\Http\Controllers\Admin\ShelfController;
@@ -90,5 +92,15 @@ Route::middleware(['auth', 'can:admin'])
         Route::post('/destruction/acts', [DestructionActController::class, 'store'])->name('acts.store');
         Route::get('/destruction/acts/{act}', [DestructionActController::class, 'show'])->name('acts.show');
         Route::get('/destruction/acts/{act}/download', [DestructionActController::class, 'download'])->name('acts.download');
-        Route::get('/reports', [PageController::class, 'reports'])->name('reports');
+        // Отчёты и описи (п.8).
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+        Route::get('/reports/inventory', [ReportController::class, 'inventory'])->name('reports.inventory');
+        Route::get('/reports/box', [ReportController::class, 'box'])->name('reports.box');
+        Route::get('/reports/destruction', [ReportController::class, 'destruction'])->name('reports.destruction');
+        Route::get('/reports/expiring', [ReportController::class, 'expiring'])->name('reports.expiring');
+        Route::get('/reports/requests', [ReportController::class, 'requests'])->name('reports.requests');
+
+        // Очередь больших выгрузок (I7).
+        Route::post('/exports', [ExportController::class, 'store'])->name('exports.store');
+        Route::get('/exports/{export}/download', [ExportController::class, 'download'])->name('exports.download');
     });

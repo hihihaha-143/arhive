@@ -45,12 +45,4 @@ class PageController extends Controller
         ]);
     }
 
-    public function reports(): Response
-    {
-        return Inertia::render('Admin/Placeholder', [
-            'title' => 'Отчёты',
-            'lead' => 'Полная опись по архиву, опись коробки, экспорт Word / Excel / PDF.',
-            'stage' => 'п.8 ТЗ',
-        ]);
-    }
 }
