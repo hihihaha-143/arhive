@@ -78,6 +78,36 @@ class ScaffoldTest extends TestCase
         $this->assertDatabaseHas('auth_logs', ['event' => 'failed', 'login' => 'admin']);
     }
 
+    public function test_remember_me_issues_recaller_cookie(): void
+    {
+        $this->admin();
+
+        $response = $this->post('/login', [
+            'login' => 'admin',
+            'password' => 'secret123',
+            'remember' => true,
+        ]);
+
+        $response->assertRedirect('/admin');
+        $response->assertCookie(auth()->guard('web')->getRecallerName());
+        $this->assertAuthenticated();
+        $this->assertNotNull(User::where('login', 'admin')->value('remember_token'));
+    }
+
+    public function test_login_without_remember_me_has_no_recaller_cookie(): void
+    {
+        $this->admin();
+
+        $response = $this->post('/login', [
+            'login' => 'admin',
+            'password' => 'secret123',
+            'remember' => false,
+        ]);
+
+        $response->assertRedirect('/admin');
+        $response->assertCookieMissing(auth()->guard('web')->getRecallerName());
+    }
+
     public function test_inactive_user_cannot_login(): void
     {
         $this->admin(['is_active' => false]);
