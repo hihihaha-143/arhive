@@ -116,6 +116,7 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
     const [retention, setRetention] = useState('');
     const [permanent, setPermanent] = useState(false);
     const [withVolumes, setWithVolumes] = useState(true);
+    const [exportFormat, setExportFormat] = useState('xlsx');
 
     const selectedIds = useMemo(
         () => Object.keys(selection).filter((key) => selection[key]).map(Number),
@@ -266,6 +267,9 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
                         <Filter size={14} />
                         {hasFilters ? 'Фильтры активны' : 'Без фильтров'}
                     </span>
+                    <Link href="/admin/cases/import" className={btnGhost}>
+                        Импорт
+                    </Link>
                     <Link href="/admin/cases/create" className={btnPrimary}>
                         <Plus size={14} />
                         Новое дело
@@ -443,6 +447,37 @@ export default function CasesIndex({ cases, filters, sort, options }: Props) {
                     <button type="button" onClick={applyBulk} className={btnPrimary}>
                         Применить
                     </button>
+
+                    <form
+                        method="post"
+                        action="/admin/cases/export"
+                        target="_blank"
+                        className="flex items-center gap-2 border-l border-blue-200 pl-2 dark:border-blue-900"
+                    >
+                        <input
+                            type="hidden"
+                            name="_token"
+                            value={document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? ''}
+                        />
+                        {selectedIds.map((id) => (
+                            <input key={id} type="hidden" name="ids[]" value={id} />
+                        ))}
+
+                        <select
+                            name="format"
+                            className={inputCls}
+                            value={exportFormat}
+                            onChange={(event) => setExportFormat(event.target.value)}
+                        >
+                            <option value="xlsx">Excel</option>
+                            <option value="docx">Word</option>
+                            <option value="pdf">PDF</option>
+                        </select>
+
+                        <button type="submit" className={btnGhost}>
+                            Экспорт
+                        </button>
+                    </form>
 
                     <button
                         type="button"

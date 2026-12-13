@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\BoxController;
 use App\Http\Controllers\Admin\CaseController;
+use App\Http\Controllers\Admin\CaseExportController;
+use App\Http\Controllers\Admin\CaseImportController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\RackController;
 use App\Http\Controllers\Admin\ShelfController;
@@ -54,7 +56,11 @@ Route::middleware(['auth', 'can:admin'])
         Route::get('/cases/create', [CaseController::class, 'create'])->name('cases.create');
         Route::post('/cases', [CaseController::class, 'store'])->name('cases.store');
         Route::post('/cases/bulk', [CaseController::class, 'bulk'])->name('cases.bulk');
+        Route::post('/cases/export', CaseExportController::class)->name('cases.export');
         Route::post('/cases/{id}/restore', [CaseController::class, 'restore'])->name('cases.restore');
+        Route::get('/cases/import', [CaseImportController::class, 'show'])->name('cases.import');
+        Route::post('/cases/import', [CaseImportController::class, 'store'])->name('cases.import.store');
+        Route::get('/cases/import/template', [CaseImportController::class, 'template'])->name('cases.import.template');
         Route::get('/cases/{case}', [CaseController::class, 'show'])->name('cases.show');
         Route::get('/cases/{case}/edit', [CaseController::class, 'edit'])->name('cases.edit');
         Route::put('/cases/{case}', [CaseController::class, 'update'])->name('cases.update');

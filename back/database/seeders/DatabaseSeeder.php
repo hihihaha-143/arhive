@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             DepartmentEmployeeSeeder::class,
             StoragePeriodSeeder::class,
             StorageSeeder::class,
+            SettingsSeeder::class,
         ]);
     }
 }
