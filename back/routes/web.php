@@ -5,11 +5,11 @@ use App\Http\Controllers\Admin\BoxController;
 use App\Http\Controllers\Admin\CaseController;
 use App\Http\Controllers\Admin\CaseExportController;
 use App\Http\Controllers\Admin\CaseImportController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DestructionActController;
 use App\Http\Controllers\Admin\DestructionController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\ReportController;
-use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\RackController;
 use App\Http\Controllers\Admin\ShelfController;
 use App\Http\Controllers\Admin\StorageController;
@@ -42,7 +42,7 @@ Route::middleware(['auth', 'can:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function (): void {
-        Route::get('/', [PageController::class, 'dashboard'])->name('dashboard');
+        Route::get('/', DashboardController::class)->name('dashboard');
         // Заявки (п.6): список, карточка, статус, скан, привязка к делу, бланк.
         Route::get('/requests', [ArchiveRequestController::class, 'index'])->name('requests');
         Route::get('/requests/{archiveRequest}', [ArchiveRequestController::class, 'show'])->name('requests.show');
