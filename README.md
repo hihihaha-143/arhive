@@ -1,57 +1,173 @@
 # Архив личных дел
 
-Учёт личных дел архива: стеллажи, полки, коробки, тома, заявки сотрудников, сроки хранения
-и уничтожение. Локальный контур, без доступа в интернет.
+Учёт личных дел архива: стеллажи, полки, коробки, тома, заявки сотрудников, сроки хранения,
+акты об уничтожении и выдача дел. Работает в локальной сети, без доступа в интернет.
+
+- **Администратор архива** — закрытая панель: хранение, дела, заявки, выдачи, уничтожение, отчёты.
+- **Заявитель** — без входа: кнопка «Оставить заявку» на странице входа, номер и ссылка на статус.
+
+## Что умеет
+
+| Раздел | Возможности |
+|---|---|
+| Хранение | схема 8 стеллажей × 4 полки, коробки с заполненностью по страницам, «на полу», вывод из использования |
+| Дела | тома, карточка с историей изменений, фильтры и сортировка, массовые операции, корзина |
+| Импорт | Excel, CSV, Word; шаблон `номер \| ФИО \| адрес` + опциональные колонки, дефолты, отчёт об ошибках |
+| Экспорт | выбранные дела и отчёты в Excel / Word / PDF с шапкой организации |
+| Заявки | приём без входа, номер `З-2026-0001`, статус по токену, бланк Word/PDF, скан подписанной заявки |
+| Выдачи | том или комплект, срок возврата, просрочка, журнал с фильтрами и выгрузкой |
+| Уничтожение | список к концу года по комплектам, акты `А-2026-0001` с неизменяемым снапшотом |
+| Отчёты | полная опись, опись коробки, «истекает в N месяцев», «заявки за период», очередь больших выгрузок |
+| Настройки | пользователи, отделы, сотрудники, сроки хранения, реквизиты и логотип |
 
 ## Стек
 
-- **Бэкенд:** Laravel 13 (PHP 8.5), MySQL 8, Laravel Fortify (сессии), Inertia.js
-- **Фронтенд:** React 19 + TypeScript + Tailwind CSS 4, Vite
-- **Всё в одном приложении** `back/`: Inertia-страницы лежат в `back/resources/js`.
+Laravel 13 (PHP 8.3+) · MySQL 8 · Fortify (сессии) · Inertia.js · React 19 + TypeScript ·
+Tailwind CSS 4 · TanStack Table 8 · PhpSpreadsheet / PHPWord / DomPDF ·
+spatie/laravel-activitylog · spatie/laravel-backup.
+
+Одно приложение в `back/`: Inertia-страницы лежат в `back/resources/js/pages`.
+
+## Требования
+
+- PHP 8.3+ с расширениями `pdo_mysql`, `mbstring`, `zip`, `gd`, `intl`, `dom`
+- Composer 2
+- Node.js 20+ и npm
+- MySQL 8 или MariaDB 10.11+
 
 ## Установка
 
-Нужны: PHP 8.3+, Composer, Node 20+, MySQL 8 (или MariaDB 10.11+).
-
 ```bash
 cd back
-cp .env.example .env            # заполнить DB_* и ARHIVE_ORG_*
+cp .env.example .env      # указать DB_* и ARHIVE_ORG_*
 composer install
 php artisan key:generate
-php artisan migrate --seed      # схема + админ + справочники
-npm install && npm run build    # фронтенд
+php artisan migrate --seed     # схема, администратор, справочники
+npm install && npm run build
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-## Планировщик
+Открыть `http://<IP сервера>:8000`.
 
-Одна строка в cron (каждую минуту):
+### Переменные `.env`
+
+| Переменная | Зачем |
+|---|---|
+| `DB_*` | подключение к MySQL |
+| `APP_TIMEZONE`, `DB_TIMEZONE` | часовой пояс приложения и сессии MySQL (должны совпадать со сдвигом сервера) |
+| `ARHIVE_ORG_NAME`, `ARHIVE_ORG_RESPONSIBLE` | реквизиты для шапки документов (потом правятся в настройках) |
+| `BACKUP_NETWORK_PATH` | путь к сетевой папке или внешнему диску для второй копии бэкапа |
+| `BACKUP_KEEP_DAYS` | сколько дней хранить копии (по умолчанию 30) |
+| `QUEUE_CONNECTION=database` | очередь для больших выгрузок |
+| `LOG_CHANNEL=daily` | логи с ежедневной ротацией |
+
+## Вход
+
+- Логин `admin`, пароль `arhive2026` — создаётся сидером, **смените его** в настройках.
+- Регистрации нет: пользователей создаёт администратор.
+- Заявителю вход не нужен: на странице входа кнопка «Оставить заявку».
+
+## Разработка
+
+```bash
+./dev.sh      # Laravel на :8000 + Vite на :5173
+```
+
+Если приложение в WSL, а смотреть нужно с Windows — работает `http://127.0.0.1:8000`.
+Доступ с других машин сети требует проброса порта: см. `ops/lan-access.md`.
+
+## Эксплуатация
+
+**Планировщик** — одна строка в cron (каждую минуту):
 
 ```cron
 * * * * * cd /path/to/back && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-По расписанию: пересчёт сроков хранения (02:00), резервная копия БД (02:30),
-очистка старых копий (03:00). Проверить: `php artisan schedule:list`.
+По расписанию: пересчёт сроков (02:00), бэкап БД (02:30), очистка старых копий (03:00).
 
-## Очередь
+**Очередь** — большие выгрузки идут в фоне, нужен воркер:
 
-Большие выгрузки идут в фоне, поэтому нужен воркер:
+```bash
+cd back && php artisan queue:work
+```
+
+**Бэкапы** — `spatie/laravel-backup`, только база, два диска: локальный `backups`
+и `backups_network` (путь из `BACKUP_NETWORK_PATH`).
+
+**Проверка восстановления** — `ops/backup-verify.sh` разворачивает последнюю копию
+в отдельную базу и сверяет количество строк:
+
+```bash
+php artisan backup:run --only-db
+bash ops/backup-verify.sh
+```
+
+## Демо-данные
+
+Чтобы интерфейс не был пустым:
 
 ```bash
 cd back
-php artisan queue:work
+php artisan db:seed --class=DemoSeeder     # заявки, коробки, дела, выдачи
+php artisan migrate:fresh --seed           # сброс к чистой базе (только справочники)
 ```
 
-## Резервные копии и восстановление
+Демо-сидеры **не** входят в `DatabaseSeeder` — на боевой базе сами не запустятся.
 
-- Пакет `spatie/laravel-backup`, только база: `php artisan backup:run --only-db`.
-- Два диска: `backups` (локальный) и `backups_network` (внешний/сетевой). Путь второго
-  задаётся переменной `BACKUP_NETWORK_PATH` — на сервере это смонтированная сетевая папка
-  или внешний диск.
-- Ротация: копии хранятся `BACKUP_KEEP_DAYS` дней (по умолчанию 30), чистит `backup:clean`.
-- Проверка восстановления: `ops/backup-verify.sh` — разворачивает последнюю копию
-  в отдельную базу и сверяет количество строк в ключевых таблицах.
+## Проверки
+
+```bash
+cd back
+php artisan test              # 152 теста, 812 проверок
+php artisan schedule:list     # что запустится по расписанию
+```
+
+Нагрузочная проверка на 4 000 дел входит в набор (`PerformanceTest`):
+список ~80 мс, фильтр ~60 мс, массовая операция на 1 000 записей ~60 мс.
+
+## Структура
+
+```text
+back/
+  app/
+    Http/Controllers/PublicRequestController.php        заявка без входа, статус, бланки
+    Http/Controllers/Admin/
+      DashboardController.php                           сводка
+      StorageController.php, RackController.php, ShelfController.php, BoxController.php
+      CaseController.php, CaseImportController.php, CaseExportController.php
+      ArchiveRequestController.php                      админ-раздел заявок
+      LoanController.php                                выдача и возврат
+      DestructionController.php, DestructionActController.php
+      ReportController.php, ExportController.php        отчёты и очередь выгрузок
+      SettingsPageController.php, UserController.php, DirectoryController.php, SettingController.php
+    Models/           ArchiveCase, ArchiveRequest, Box, Rack, Shelf, StoragePeriod,
+                      Department, Employee, CaseLoan, DestructionAct, Setting, Export, AuthLog, User
+    Exports/          DocumentBuilder, CasesExporter, RequestBlankExporter, DestructionExporter,
+                      DestructionActExporter, ImportTemplateExporter
+    Imports/          CasesImporter                       Excel / CSV / Word
+    Jobs/             ExportJob                           большие выгрузки
+    Reports/          InventoryDocument                   полная опись
+    Support/          Dictionaries                        кэш справочников
+    Console/Commands/ RecalcRetention.php                 cases:recalc-retention
+  resources/js/pages/
+    Auth/Login.tsx                                       вход + модалка заявки
+    Public/RequestStatus.tsx                             статус по токену
+    Admin/                                               дашборд, дела, заявки, хранение,
+                                                         выдачи, уничтожение, отчёты, настройки
+  routes/web.php                                         публичные и админские маршруты
+docs/                 инструкции администратора и заявителя, документы, эксплуатация, границы
+ops/                  проброс порта в локальную сеть, проверка восстановления бэкапа
+```
+
+## Ограничения
+
+- **A1** — доступ с другой машины локальной сети проверяется на боевом ПК
+  (на машине разработки сети нет; инструкция и скрипты в `ops/lan-access.md`).
+- **A2** — внешних зависимостей (CDN, шрифтов) нет, но прямой тест «выключить интернет»
+  не проводился.
+- **K3** — редактируемых шаблонов бланков нет: печатные формы формируются программно,
+  меняются реквизиты и логотип.
 
 ## Документация
 
@@ -61,101 +177,3 @@ php artisan queue:work
 - [Эксплуатационные условия](docs/operations.md)
 - [Границы первой версии](docs/scope.md)
 - [Доступ из локальной сети](ops/lan-access.md)
-
-## Запуск
-
-```bash
-./dev.sh
-```
-
-- приложение: http://localhost:8000 (Vite на :5173 работает как dev-сервер ассетов)
-- MySQL в этой WSL слушает **127.0.0.1:3307** (не 3306), база `arhive`, пользователь `arhive`
-
-## Вход
-
-- администратор: логин `admin`, пароль `arhive2026` (заводится сидером, меняется в настройках)
-- регистрации нет: аккаунтов ровно столько, сколько создаст администратор
-
-## Заявитель
-
-Вход не нужен. На странице входа — кнопка **«Оставить заявку»**: модальное окно на 5 полей
-(ФИО, отдел, какое дело поднять, срок, причина). После отправки открывается страница статуса
-`/r/{token}`; номер заявки имеет вид `З-2026-0001`. Токен — единственный доступ к заявке.
-
-## Доступ из локальной сети
-
-WSL2 живёт за NAT: с других машин приложение видно только после проброса порта.
-Готовая инструкция и скрипт — `ops/lan-access.md` и `ops/lan-access.ps1`.
-
-```powershell
-# PowerShell от администратора: проброс 0.0.0.0:8000 -> IP WSL
-powershell -ExecutionPolicy Bypass -File .\ops\lan-access.ps1
-```
-
-Проверка: с другой машины открыть `http://<сетевой IP>:8000`.
-
-## Демо-данные
-
-Интерфейс не должен выглядеть пустым, поэтому есть наполнение «рыбой»:
-
-```bash
-cd back
-php artisan db:seed --class=DemoSeeder          # всё демо: заявки, коробки
-php artisan db:seed --class=DemoRequestSeeder   # только 12 заявок во всех статусах
-php artisan db:seed --class=DemoBoxSeeder       # только 75 коробок
-php artisan migrate:fresh --seed                # сброс к чистой базе (только справочники)
-```
-
-Ни один демо-сидер **не** входит в `DatabaseSeeder`: на боевой базе они сами не запустятся.
-Список наполнения растёт вместе с функциональностью — дела и выдачи появятся со своими
-таблицами (п.4, п.6), акты — в п.7.
-
-## Импорт и экспорт дел
-
-- **Экспорт:** в списке дел выделить строки → выбрать Excel / Word / PDF → «Экспорт».
-  В шапке — организация, дата и ответственный из настроек (`settings`, ключи
-  `org_name`, `org_responsible`; заполняются сидером из `ARHIVE_ORG_NAME` и
-  `ARHIVE_ORG_RESPONSIBLE`). Экран настроек появится в K3.
-- **Импорт:** «Дела → Импорт». Поддерживаются Excel (`xlsx`, `xls`), CSV и Word (`docx`).
-  Колонки: `номер | ФИО | адрес` (обязательные), опционально `том`, `дата архивации`,
-  `срок`, `страниц`, `коробка`. Шаблон — Excel или Word — скачивается на той же странице.
-  В Word читается таблица либо строки вида `12-3 | Иванов | адрес`.
-  Повторный импорт того же тома обновляет запись, а не создаёт дубль.
-
-## Отчёты и большие выгрузки
-
-Страница «Отчёты»: полная опись по архиву, опись коробки, «К уничтожению» по годам,
-«Истекает в ближайшие N месяцев», «Заявки за период» — в Excel, Word и PDF,
-с шапкой организации и подписью ответственного.
-
-Большие выгрузки идут через очередь:
-
-```bash
-cd back
-php artisan queue:work          # воркер должен быть запущен
-```
-
-Поставленная в очередь опись получает статус «В очереди → Готовится → Готово»
-и появляется в списке на странице отчётов со ссылкой на скачивание.
-
-## Проверки
-
-```bash
-wsl -d Ubuntu -- bash /mnt/c/<путь>/scripts/p1-verify.sh   # сквозная HTTP-проверка каркаса
-cd back && php artisan test                                # тесты
-```
-
-## Структура
-
-```text
-back/
-  app/Http/Controllers/PublicRequestController.php   публичная заявка + статус
-  app/Http/Controllers/Admin/PageController.php      разделы админки
-  app/Models/{User,Department,Employee,ArchiveRequest}.php
-  resources/js/pages/Auth/Login.tsx                  вход + модалка заявки
-  resources/js/pages/Public/RequestStatus.tsx        статус по токену
-  resources/js/pages/Admin/                          дашборд, заявки, заглушки разделов
-  resources/js/Layouts/AdminLayout.tsx
-  routes/web.php
-_legacy/                                             прежний SPA на Sanctum: локально, вне git и сборки
-```

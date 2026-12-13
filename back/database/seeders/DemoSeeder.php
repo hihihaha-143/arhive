@@ -18,6 +18,8 @@ class DemoSeeder extends Seeder
         $this->call([
             DemoRequestSeeder::class,
             DemoBoxSeeder::class,
+            DemoCaseSeeder::class,
+            DemoLoanSeeder::class,
         ]);
     }
 }
